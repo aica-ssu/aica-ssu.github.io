@@ -15,7 +15,7 @@ Layer-wise model quantization
 
 ## Publications
 
-- [KSC'25] **Sang-Jun Moon**, Young-Ho Gong, "강건도 기반 가지치기 및 양자화를 통한 Vision Transformer 최적화," *한국소프트웨어종합학술대회 (KSC2025), 여수, Dec. 2025*. **(Undergraduate Paper Award)**
+- [KSC'25] **Sang-Jun Moon**, Young-Ho Gong, "강건도 기반 가지치기 및 양자화를 통한 Vision Transformer 최적화," *한국소프트웨어종합학술대회 (KSC2025), 여수, Dec. 2025*. **(Undergraduate Paper Award)** [Paper](https://www.dbpia.co.kr/journal/articleDetail?nodeId=NODE12577878)
 
 ## Patents
 

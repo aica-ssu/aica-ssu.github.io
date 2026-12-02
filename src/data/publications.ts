@@ -37,6 +37,7 @@ export interface Publication {
   award?: string;
   selected?: boolean;
   doi?: string;
+  url?: string; // DOI 가 없는 논문(국내 학술대회 등)의 논문 페이지
   github?: string;
   underReview?: boolean;
   bibtexKey: string;
@@ -136,6 +137,7 @@ export const publications: Publication[] = [
     year: 2025, type: "domestic",
     tags: ["AI", "Quantization", "Edge"],
     award: "Outstanding Paper Award",
+    url: "https://www.dbpia.co.kr/journal/articleDetail?nodeId=NODE12577657",
     bibtexKey: "kim2025ksc",
     correspondingAuthors: ["Young-Ho Gong"],
   },
@@ -146,6 +148,7 @@ export const publications: Publication[] = [
     year: 2025, type: "domestic",
     tags: ["AI", "Quantization"],
     award: "Undergraduate Paper Award",
+    url: "https://www.dbpia.co.kr/journal/articleDetail?nodeId=NODE12577878",
     bibtexKey: "moon2025ksc",
     correspondingAuthors: ["Young-Ho Gong"],
   },

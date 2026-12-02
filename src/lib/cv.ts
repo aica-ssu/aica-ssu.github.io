@@ -290,7 +290,7 @@ export function cvToMarkdown(cv: CvData) {
       .split(", ")
       .map((n) => `${isMe(n, cv.nameVariants) ? `**${n}**` : n}${cv.isPI && isCorresponding(n, p) ? "\\*" : ""}`)
       .join(", ");
-    const links = [p.doi && `[Paper](https://doi.org/${p.doi})`, p.github && `[Code](${p.github})`].filter(Boolean).join(" · ");
+    const links = [(p.doi || p.url) && `[Paper](${p.doi ? `https://doi.org/${p.doi}` : p.url})`, p.github && `[Code](${p.github})`].filter(Boolean).join(" · ");
     out.push(
       `- [${pubLabel(p)}] ${authors}, "${p.title}," *${p.venue}*${p.underReview ? " (under review)" : ""}.` +
         `${p.award ? ` **(${p.award})**` : ""}${links ? ` ${links}` : ""}`,

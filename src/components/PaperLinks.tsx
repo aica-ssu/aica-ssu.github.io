@@ -17,10 +17,14 @@ function LinkButton({ href, label, iconOnly, children }: { href: string; label: 
   );
 }
 
-// GitHub (있을 때) → Paper(DOI) 순서로 아이콘 링크를 그린다
+// 논문 페이지 주소: DOI 가 있으면 doi.org, 없으면 url (국내 학술대회 DBpia 등)
+export const paperHref = (pub: Pick<Publication, "doi" | "url">) => (pub.doi ? `https://doi.org/${pub.doi}` : pub.url);
+
+// GitHub (있을 때) → Paper 순서로 아이콘 링크를 그린다
 // iconOnly: 글자 없이 아이콘만 (CV 페이지처럼 본문 폭이 좁을 때)
-export default function PaperLinks({ pub, iconOnly }: { pub: Pick<Publication, "doi" | "github">; iconOnly?: boolean }) {
-  if (!pub.doi && !pub.github) return null;
+export default function PaperLinks({ pub, iconOnly }: { pub: Pick<Publication, "doi" | "url" | "github">; iconOnly?: boolean }) {
+  const paper = paperHref(pub);
+  if (!paper && !pub.github) return null;
   return (
     <div className="flex items-center gap-1.5 shrink-0">
       {pub.github && (
@@ -30,8 +34,8 @@ export default function PaperLinks({ pub, iconOnly }: { pub: Pick<Publication, "
           </svg>
         </LinkButton>
       )}
-      {pub.doi && (
-        <LinkButton href={`https://doi.org/${pub.doi}`} label="Paper" iconOnly={iconOnly}>
+      {paper && (
+        <LinkButton href={paper} label="Paper" iconOnly={iconOnly}>
           <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
           </svg>

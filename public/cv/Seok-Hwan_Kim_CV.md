@@ -16,7 +16,7 @@ HW-SW Co-optimization for AI · KV cache optimization
 ## Publications
 
 - [JSA] **Seok-Hwan Kim**, Young-Ho Gong, "PRISM: Decompose-then-Merge Crossbar-wise Scaling Factors for Accurate and Energy-Efficient BNN CiM Inference," *Journal of Systems Architecture (JSA)* (under review).
-- [KSC'25] **Seok-Hwan Kim**, Young-Ho Gong, "계층별 민감도를 고려한 Binary-Ternary 하이브리드 양자화 기반 엣지 객체 감지 모델 최적화," *한국소프트웨어종합학술대회 (KSC2025), 여수, Dec. 2025*. **(Outstanding Paper Award)**
+- [KSC'25] **Seok-Hwan Kim**, Young-Ho Gong, "계층별 민감도를 고려한 Binary-Ternary 하이브리드 양자화 기반 엣지 객체 감지 모델 최적화," *한국소프트웨어종합학술대회 (KSC2025), 여수, Dec. 2025*. **(Outstanding Paper Award)** [Paper](https://www.dbpia.co.kr/journal/articleDetail?nodeId=NODE12577657)
 
 ## Patents
 
