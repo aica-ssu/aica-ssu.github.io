@@ -1,70 +1,105 @@
 import Link from "next/link";
-import { researchTracks } from "@/data/recruiting";
+import { researchAreas } from "@/data/research";
+import { joinPapers } from "@/lib/research";
+import PubList from "@/components/PubList";
+import ArticleList from "@/components/ArticleList";
+import StudyGuide from "@/components/StudyGuide";
+import BeforeApply from "@/components/BeforeApply";
 
 export const metadata = {
   title: "Join - AICA Lab",
 };
 
+const JOIN_NEWS = 3; // 분야별로 보여줄 기사 수 (전체는 분야 페이지에)
+
 export default function RecruitingPage() {
+  // 최근 AI 논문이 있는 분야만 주요 연구로 보여주고, 나머지는 한 줄 링크로
+  const tracks = researchAreas.map((area) => ({ area, papers: joinPapers(area) }));
+  const main = tracks.filter((t) => t.papers.length > 0);
+  const others = tracks.filter((t) => t.papers.length === 0).map((t) => t.area);
+
   return (
     <div className="max-w-4xl mx-auto px-4 py-16">
       <h1 className="text-3xl font-bold mb-1" style={{ color: "var(--text-primary)" }}>
         Join Us
       </h1>
-      <p className="text-sm mb-10" style={{ color: "var(--text-secondary)" }}>대학원생 및 학부 연구생 모집</p>
+      <p className="text-sm mb-4" style={{ color: "var(--text-secondary)" }}>대학원생 및 학부 연구생 모집</p>
+      <p className="text-sm leading-relaxed mb-4" style={{ color: "var(--text-secondary)" }}>
+        AICA Lab은 LLM을 비롯한 AI 모델이 GPU, 엣지 디바이스, 메모리 시스템 위에서 빠르고 효율적이며 안정적으로 동작하도록 하는
+        시스템·아키텍처를 연구합니다. 아래는 연구실이 최근 발표한 AI 관련 논문들입니다.
+      </p>
+      <nav className="flex flex-wrap gap-x-4 gap-y-1 text-sm mb-10">
+        <a href="#research" className="hover:underline" style={{ color: "var(--accent)" }}>최근 연구</a>
+        <a href="#before-apply" className="hover:underline" style={{ color: "var(--accent)" }}>지원하기 전에</a>
+        <a href="#prep" className="hover:underline" style={{ color: "var(--accent)" }}>사전 학습 가이드</a>
+        <a href="#qualifications" className="hover:underline" style={{ color: "var(--accent)" }}>지원 자격</a>
+        <a href="#apply" className="hover:underline" style={{ color: "var(--accent)" }}>지원 방법</a>
+      </nav>
 
-      {/* Research Areas with Papers & News */}
-      <section className="mb-12">
+      {/* Research: 분야별 최근 AI 논문 (publications.ts 에서 자동) */}
+      <section id="research" className="mb-14 scroll-mt-20">
         <h2 className="text-lg font-bold mb-6 pb-1 border-b" style={{ color: "var(--text-primary)", borderColor: "var(--border)" }}>
-          Research Areas / 연구 분야
+          Recent Research / 최근 연구
         </h2>
         <div className="space-y-10">
-          {researchTracks.map((track, i) => (
-            <div key={i}>
-              <h3 className="font-semibold" style={{ color: "var(--text-primary)" }}>{track.title}</h3>
-              <p className="text-xs font-medium" style={{ color: "var(--accent)" }}>{track.titleKo}</p>
-              <p className="text-sm mt-2 mb-4" style={{ color: "var(--text-secondary)" }}>{track.desc}</p>
-
-              {/* Key Publications */}
-              <div className="mb-3">
-                <p className="text-xs font-semibold uppercase tracking-wide mb-2" style={{ color: "var(--text-muted)" }}>Key Publications</p>
-                <ul className="space-y-1">
-                  {track.papers.map((p, j) => (
-                    <li key={j} className="text-sm" style={{ color: "var(--text-secondary)" }}>
-                      &bull; {p.title} <span style={{ color: "var(--accent)" }}>({p.venue})</span>
-                    </li>
-                  ))}
-                </ul>
+          {main.map(({ area, papers }, i) => (
+            <div key={area.slug}>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <h3 className="font-semibold" style={{ color: "var(--text-primary)" }}>{area.title}</h3>
+                <Link href={`/research/${area.slug}`} className="text-xs font-medium hover:underline" style={{ color: "var(--accent)" }}>
+                  분야 자세히 · 공부할 내용 &rarr;
+                </Link>
               </div>
+              <p className="text-xs font-medium" style={{ color: "var(--accent)" }}>{area.titleKo}</p>
+              <p className="text-sm mt-2 mb-4" style={{ color: "var(--text-secondary)" }}>{area.descriptionKo}</p>
 
-              {/* Related News */}
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wide mb-2" style={{ color: "var(--text-muted)" }}>Related News</p>
-                <ul className="space-y-1">
-                  {track.news.map((n, j) => (
-                    <li key={j} className="text-xs" style={{ color: "var(--text-muted)" }}>
-                      &bull;{" "}
-                      {n.url ? (
-                        <a href={n.url} target="_blank" rel="noopener noreferrer" className="hover:underline" style={{ color: "var(--text-secondary)" }}>
-                          {n.title}
-                        </a>
-                      ) : (
-                        n.title
-                      )}
-                      {" "}&mdash; <span style={{ color: "var(--text-muted)" }}>{n.source}, {n.date}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              <p className="text-xs font-semibold uppercase tracking-wide mb-3" style={{ color: "var(--text-muted)" }}>Recent Publications</p>
+              <PubList pubs={papers} showAuthors={false} />
 
-              {i < researchTracks.length - 1 && <hr className="mt-8" style={{ borderColor: "var(--border)" }} />}
+              {area.news.length > 0 && (
+                <div className="mt-5">
+                  <p className="text-xs font-semibold uppercase tracking-wide mb-2" style={{ color: "var(--text-muted)" }}>Related News</p>
+                  <ArticleList articles={area.news.slice(0, JOIN_NEWS)} />
+                </div>
+              )}
+
+              {i < main.length - 1 && <hr className="mt-8" style={{ borderColor: "var(--border)" }} />}
             </div>
           ))}
         </div>
+        {others.length > 0 && (
+          <p className="text-sm mt-8" style={{ color: "var(--text-secondary)" }}>
+            그 밖의 연구 분야:{" "}
+            {others.map((a, i) => (
+              <span key={a.slug}>
+                {i > 0 && ", "}
+                <Link href={`/research/${a.slug}`} className="hover:underline" style={{ color: "var(--accent)" }}>
+                  {a.title}
+                </Link>
+              </span>
+            ))}
+          </p>
+        )}
+      </section>
+
+      {/* 지원하기 전에: 연구실이 바라는 자세 + 가볍게 볼 영상·논문·기사 */}
+      <section id="before-apply" className="mb-14 scroll-mt-20">
+        <h2 className="text-lg font-bold mb-4 pb-1 border-b" style={{ color: "var(--text-primary)", borderColor: "var(--border)" }}>
+          Before You Apply / 지원하기 전에
+        </h2>
+        <BeforeApply />
+      </section>
+
+      {/* 사전 학습 (구 인턴 가이드) */}
+      <section id="prep" className="mb-14 scroll-mt-20">
+        <h2 className="text-lg font-bold mb-4 pb-1 border-b" style={{ color: "var(--text-primary)", borderColor: "var(--border)" }}>
+          Before You Join / 사전 학습 가이드
+        </h2>
+        <StudyGuide />
       </section>
 
       {/* Qualifications */}
-      <section className="mb-12">
+      <section id="qualifications" className="mb-12 scroll-mt-20">
         <h2 className="text-lg font-bold mb-4 pb-1 border-b" style={{ color: "var(--text-primary)", borderColor: "var(--border)" }}>
           Qualifications / 지원 자격
         </h2>
@@ -118,7 +153,7 @@ export default function RecruitingPage() {
       </section>
 
       {/* Contact */}
-      <section>
+      <section id="apply" className="scroll-mt-20">
         <h2 className="text-lg font-bold mb-4 pb-1 border-b" style={{ color: "var(--text-primary)", borderColor: "var(--border)" }}>
           How to Apply / 지원 방법
         </h2>

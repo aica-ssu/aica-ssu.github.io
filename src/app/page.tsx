@@ -64,8 +64,8 @@ export default function Home() {
           </h2>
           <p className="text-sm mb-8" style={{ color: "var(--text-secondary)" }}>연구 분야</p>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-px" style={{ backgroundColor: "var(--border)" }}>
-            {researchAreas.map((area, i) => (
-              <Link href="/research" key={i}>
+            {researchAreas.map((area) => (
+              <Link href={`/research/${area.slug}`} key={area.slug}>
                 <div
                   className="p-6 h-full transition-colors hover:opacity-90"
                   style={{ backgroundColor: "var(--bg-primary)" }}
