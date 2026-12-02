@@ -70,6 +70,12 @@ export function parseDeadline(raw: string | undefined, tz: string): number | nul
   return Date.UTC(y, mo - 1, d, h, mi, s) - offset * 3600_000;
 }
 
+// 결과 발표일처럼 '날짜'만 의미 있는 값: 공지된 날짜가 한국 시간으로도 같은 날로 보이도록 KST 정오로 읽는다
+export function parseDay(raw: string | undefined): number | null {
+  const m = raw?.trim().match(/^(\d{4}-\d{2}-\d{2})/);
+  return m ? Date.parse(`${m[1]}T12:00:00+09:00`) : null;
+}
+
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 const MONTH_RE = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s*(\d{1,2})(?!\d)/i;
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -161,13 +167,19 @@ const shiftYears = (ts: number, years: number) => {
 const confOf = (ed: DlEdition) =>
   ed.start && ed.end ? { from: kstMidnight(ed.start), to: kstMidnight(ed.end) + DAY - 1, place: ed.place, estimate: false } : undefined;
 
+// year 보다 앞선 회차 중 가장 최근의 '마감 → 결과' 간격 (ms)
+function prevGap(s: DlSeries, year: number): number | undefined {
+  const prev = [...s.editions].reverse().find((e) => e.year < year && e.items.some((i) => i.decision && i.deadline));
+  const pi = prev?.items.find((i) => i.decision && i.deadline);
+  return pi ? pi.decision! - pi.deadline! : undefined;
+}
+
 // 결과 발표일: 공지된 날이 있으면 그 날, 없으면 지난 회차의 '마감 → 결과' 간격으로 짐작
 function notifFor(s: DlSeries, ed: DlEdition, item: DlItem): DlCycle["notif"] {
   if (item.decision) return { at: item.decision, estimate: false };
   if (item.deadline === null) return undefined;
-  const prev = [...s.editions].reverse().find((e) => e.year < ed.year && e.items.some((i) => i.decision && i.deadline));
-  const pi = prev?.items.find((i) => i.decision && i.deadline);
-  return pi ? { at: item.deadline + (pi.decision! - pi.deadline!), estimate: true } : undefined;
+  const gap = prevGap(s, ed.year);
+  return gap !== undefined ? { at: item.deadline + gap, estimate: true } : undefined;
 }
 
 // 학회 하나의 '지금부터' 회차들: 다음 마감 회차(확정 또는 예상) + 마감은 지났지만 결과·개최가 남은 회차
@@ -196,7 +208,12 @@ export function cyclesOf(s: DlSeries, now: number): DlCycle[] {
         year,
         link: (ed ?? est.base).link,
         deadline: { at: est.at, estimate: true },
-        notif: est.baseItem.decision ? { at: shiftYears(est.baseItem.decision, est.years), estimate: true } : undefined,
+        notif: est.baseItem.decision
+          ? { at: shiftYears(est.baseItem.decision, est.years), estimate: true }
+          : (() => {
+              const gap = prevGap(s, est.base.year + 1);
+              return gap !== undefined ? { at: est.at + gap, estimate: true } : undefined;
+            })(),
         conf:
           (ed && confOf(ed)) ??
           (baseConf && { from: shiftYears(baseConf.from, est.years), to: shiftYears(baseConf.to, est.years), place: "", estimate: true }),
@@ -206,12 +223,14 @@ export function cyclesOf(s: DlSeries, now: number): DlCycle[] {
   for (const ed of s.editions) {
     if (out.some((c) => c.year === ed.year)) continue;
     const conf = confOf(ed);
-    const notif = ed.items
+    // 아직 안 나온 결과가 있으면 그것, 모두 나왔으면 마지막 결과일 (안내 줄에 '결과 발표됨'으로 표시)
+    const all = ed.items
       .map((i) => notifFor(s, ed, i))
-      .filter((n): n is NonNullable<typeof n> => !!n && n.at > now)
-      .sort((a, b) => a.at - b.at)[0];
+      .filter((n): n is NonNullable<typeof n> => !!n)
+      .sort((a, b) => a.at - b.at);
+    const notif = all.find((n) => n.at > now) ?? all[all.length - 1];
     const confLeft = conf && conf.to >= now ? conf : undefined;
-    if (confLeft || notif) out.push({ id: `${s.key}:${ed.year}`, s, year: ed.year, link: ed.link, notif, conf: confLeft });
+    if (confLeft || (notif && notif.at > now)) out.push({ id: `${s.key}:${ed.year}`, s, year: ed.year, link: ed.link, notif, conf: confLeft });
   }
   return out;
 }

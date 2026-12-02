@@ -73,7 +73,13 @@ function CycleInfo({ c, now }: { c: DlCycle | undefined; now: number }) {
   const parts: string[] = [];
   if (c.deadline) parts.push(`마감 ${d(c.deadline.at, c.deadline.estimate, !c.deadline.estimate)}${c.deadline.estimate ? "" : ` · D-${Math.max(daysLeft(c.deadline.at, now), 0)}`}`);
   else parts.push("마감 지남");
-  parts.push(c.notif ? `결과 ${d(c.notif.at, c.notif.estimate)}` : "결과 발표일 정보 없음");
+  parts.push(
+    !c.notif
+      ? "결과 발표일 정보 없음"
+      : c.notif.at <= now
+        ? `결과 발표됨 (${fmtKst(c.notif.at, now, false)})`
+        : `결과 ${d(c.notif.at, c.notif.estimate)}`,
+  );
   if (c.conf) {
     const s = new Date(c.conf.from + 9 * 3600_000).toISOString().slice(0, 10);
     const e = new Date(c.conf.to + 9 * 3600_000).toISOString().slice(0, 10);

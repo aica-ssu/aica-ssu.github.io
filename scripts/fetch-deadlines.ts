@@ -6,8 +6,8 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import yaml from "js-yaml";
-import { dlConferences, manualConferences, type DlGroup, type RawConference } from "@/data/deadlines";
-import { parseConfDate, parseDeadline, type DlData, type DlSeries } from "@/lib/deadlines";
+import { dlConferences, manualConferences, manualNotifications, type DlGroup, type RawConference } from "@/data/deadlines";
+import { parseConfDate, parseDay, parseDeadline, type DlData, type DlSeries } from "@/lib/deadlines";
 
 const SOURCE = "https://ccfddl.com/conference/allconf.yml";
 const OUT = join(resolve(__dirname, ".."), "src", "data", "deadlines.generated.json");
@@ -41,7 +41,7 @@ function toSeries(raw: RawConference, group: DlGroup): DlSeries {
             deadline: parseDeadline(String(t.deadline), tz),
             deadlineRaw: String(t.deadline),
             ...(t.abstract_deadline ? { abstract: parseDeadline(String(t.abstract_deadline), tz), abstractRaw: String(t.abstract_deadline) } : {}),
-            ...(t.decision_deadline ? { decision: parseDeadline(String(t.decision_deadline), tz) } : {}),
+            ...(t.decision_deadline ? { decision: parseDay(String(t.decision_deadline)) } : {}),
             ...(t.comment ? { comment: String(t.comment) } : {}),
           })),
         };
@@ -60,7 +60,25 @@ function build(fetched: RawConference[]): DlData {
       else missing.push(key);
     }
   }
+  applyManualNotifications(series);
   return { source: SOURCE, fetchedAt: Date.now(), missing, series };
+}
+
+// 직접 확인한 결과 발표일을, CCF-Deadlines 에 결과 발표일이 없는 마감에만 채운다
+function applyManualNotifications(series: DlSeries[]) {
+  const DAY = 86400_000;
+  const unused: string[] = [];
+  for (const n of manualNotifications) {
+    const ed = series.find((s) => s.key === n.key)?.editions.find((e) => e.year === n.year);
+    const items = (ed?.items ?? []).filter((i) => {
+      if (!n.deadline) return true;
+      const d = parseDay(i.deadlineRaw);
+      return d !== null && Math.abs(d - parseDay(n.deadline)!) <= 2 * DAY;
+    });
+    if (items.length === 0) unused.push(`${n.key} ${n.year}${n.deadline ? ` (${n.deadline})` : ""}`);
+    for (const i of items) if (!i.decision) i.decision = parseDay(n.notification);
+  }
+  if (unused.length) console.warn(`! 직접 적은 결과 발표일 중 맞는 마감을 못 찾음: ${unused.join(", ")}`);
 }
 
 async function main() {

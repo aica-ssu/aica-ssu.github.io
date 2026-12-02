@@ -63,3 +63,45 @@ export const manualConferences: RawConference[] = [
     ],
   },
 ];
+
+// CCF-Deadlines 에 결과 발표일(notification)이 없는 학회는 공식 사이트에서 확인해 여기 적는다.
+// CCF-Deadlines 에 값이 생기면 그쪽을 쓴다. deadline 은 이 결과가 어느 마감의 것인지 (마감이 여럿인 회차 구분용, ±2일 허용).
+export interface ManualNotification {
+  key: string;
+  year: number;
+  deadline?: string; // YYYY-MM-DD
+  notification: string; // YYYY-MM-DD
+  source: string;
+}
+
+export const manualNotifications: ManualNotification[] = [
+  // 2026-12-02 확인. source 는 날짜를 읽은 공식 페이지
+  { key: "AI/acl", year: 2026, deadline: "2026-01-05", notification: "2026-04-04", source: "https://2026.aclweb.org/" }, // ACL 2027 은 아직 TBA — ARR 1월 사이클 기준
+  { key: "AI/emnlp", year: 2026, deadline: "2026-05-25", notification: "2026-08-20", source: "https://2026.emnlp.org/calls/main_conference_papers/" },
+  { key: "AI/colm", year: 2026, deadline: "2026-03-31", notification: "2026-07-08", source: "https://colm.cc/Conferences/2026/CallForPapers" },
+  { key: "AI/iccv", year: 2025, deadline: "2025-03-07", notification: "2025-06-26", source: "https://iccv.thecvf.com/Conferences/2025/CallForPapers" }, // ICCV 2027 은 아직 미발표
+  { key: "AI/eccv", year: 2026, deadline: "2026-03-05", notification: "2026-06-17", source: "https://eccv.ecva.net/Conferences/2026/Dates" },
+  { key: "AI/iros", year: 2026, deadline: "2026-03-02", notification: "2026-06-16", source: "https://2026.ieee-iros.org/contribute/call-for-papers/" }, // IROS 2027 은 아직 미발표
+  { key: "DS/micro", year: 2026, deadline: "2026-04-07", notification: "2026-07-07", source: "https://microarch.org/micro59/" },
+  { key: "DS/asplos", year: 2027, deadline: "2026-04-15", notification: "2026-07-27", source: "https://www.asplos-conference.org/asplos2027/cfp/" }, // April cycle
+  { key: "DS/asplos", year: 2027, deadline: "2026-09-09", notification: "2026-12-21", source: "https://www.asplos-conference.org/asplos2027/cfp/" }, // September cycle
+  { key: "DS/pact", year: 2026, deadline: "2026-04-30", notification: "2026-08-05", source: "https://pact2026.github.io/" },
+  { key: "DS/cgo", year: 2027, deadline: "2026-06-11", notification: "2026-08-03", source: "https://2027.cgo.org/track/cgo-2027-papers" }, // 1차
+  { key: "DS/cgo", year: 2027, deadline: "2026-09-10", notification: "2026-11-09", source: "https://2027.cgo.org/track/cgo-2027-papers" }, // 2차
+  { key: "DS/iiswc", year: 2026, deadline: "2026-05-21", notification: "2026-07-27", source: "https://iiswc.org/iiswc2026/" },
+  { key: "DS/hotchips", year: 2025, deadline: "2025-04-16", notification: "2025-05-09", source: "https://web.archive.org/web/20250826221445/https://hotchips.org/call_for_contrib/" }, // 2026 은 'Early May' 로만 공지되어 2025 날짜를 기준으로 둔다
+  { key: "DS/iccd", year: 2026, deadline: "2026-06-10", notification: "2026-08-20", source: "https://www.iccd-conf.com/2026/home.html" },
+  { key: "SE/osdi", year: 2027, deadline: "2026-12-08", notification: "2027-03-16", source: "https://www.usenix.org/conference/osdi27/call-for-papers" },
+  { key: "SE/sosp", year: 2026, deadline: "2026-04-01", notification: "2026-07-03", source: "https://sigops.org/s/conferences/sosp/2026/cfp.html" },
+  { key: "DS/eurosys", year: 2027, deadline: "2026-05-14", notification: "2026-08-21", source: "https://2027.eurosys.org/cfp.html" }, // Spring
+  { key: "DS/eurosys", year: 2027, deadline: "2026-09-24", notification: "2027-01-29", source: "https://2027.eurosys.org/cfp.html" }, // Fall
+  { key: "NW/nsdi", year: 2027, deadline: "2026-04-23", notification: "2026-07-23", source: "https://www.usenix.org/conference/nsdi27/call-for-papers" }, // Spring
+  { key: "NW/nsdi", year: 2027, deadline: "2026-09-17", notification: "2026-12-08", source: "https://www.usenix.org/conference/nsdi27/call-for-papers" }, // Fall
+  { key: "DS/sc", year: 2026, deadline: "2026-04-08", notification: "2026-07-01", source: "https://sc26.supercomputing.org/program/papers/" },
+  { key: "DS/socc", year: 2026, deadline: "2026-02-13", notification: "2026-04-29", source: "https://acmsocc.org/2026/papers.html" }, // 1차
+  { key: "DS/socc", year: 2026, deadline: "2026-07-14", notification: "2026-09-26", source: "https://acmsocc.org/2026/papers.html" }, // 2차 공지 일정 (실제 발송은 10/13 이라고 홈페이지에 공지)
+  { key: "DS/iccad", year: 2026, deadline: "2026-04-14", notification: "2026-07-11", source: "https://iccad.com/2026/authors/call-for-papers" },
+  { key: "DS/iscas", year: 2027, deadline: "2026-10-26", notification: "2027-01-20", source: "https://2027.ieee-iscas.org/submission" },
+  { key: "DS/glsvlsi", year: 2026, deadline: "2026-03-23", notification: "2026-04-30", source: "https://www.glsvlsi.org/" },
+  { key: "DS/codesisss", year: 2026, deadline: "2026-03-30", notification: "2026-07-17", source: "https://esweek.org/codes_isss_cfp/" }, // Journal Track 최종 결과 (1차 리뷰 결과는 5/22)
+];
