@@ -3,6 +3,9 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
+  # 학회 마감일 페이지(/deadlines) 데이터를 매일 새로 받아오도록 하루 한 번 다시 빌드 (06:00 KST)
+  schedule:
+    - cron: "0 21 * * *"
   workflow_dispatch:
 
 permissions:

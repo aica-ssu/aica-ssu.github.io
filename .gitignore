@@ -42,3 +42,4 @@ next-env.d.ts
 
 # research-wiki local backups
 src/data/docs/research-wiki/.previous/
+/src/data/deadlines.generated.json
