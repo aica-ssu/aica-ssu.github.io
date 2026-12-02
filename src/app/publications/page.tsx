@@ -198,7 +198,7 @@ export default function PublicationsPage() {
                     */}
                   </div>
                   <div className="self-center">
-                    <PaperLinks pub={pub} />
+                    <PaperLinks pub={pub} vertical />
                   </div>
                 </div>
               ))}
