@@ -1,6 +1,7 @@
 "use client";
 // /deadlines 페이지의 목록. D-day 와 '아직 발표 안 된 마감'의 예상 시기는 보는 시점 기준으로 브라우저에서 계산한다.
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import DeadlineTimeline from "@/components/DeadlineTimeline";
 import { dlGroups, type DlGroup } from "@/data/deadlines";
 import {
@@ -20,6 +21,13 @@ import {
 } from "@/lib/deadlines";
 
 type Tab = "deadline" | "conference";
+type View = "timeline" | "map";
+
+// 지도는 Map 을 눌렀을 때만 불러온다 (d3-geo · 세계지도 데이터)
+const DeadlineMap = dynamic(() => import("@/components/DeadlineMap"), {
+  ssr: false,
+  loading: () => <div className="h-[420px] flex items-center justify-center text-sm" style={{ color: "var(--text-muted)" }}>지도를 불러오는 중…</div>,
+});
 const groupOf = Object.fromEntries(dlGroups.map((g) => [g.id, g])) as Record<DlGroup, (typeof dlGroups)[number]>;
 
 function GroupTag({ g }: { g: DlGroup }) {
@@ -215,7 +223,8 @@ function ConferenceTab({ series, now }: { series: DlSeries[]; now: number }) {
 export default function DeadlinesView({ data, builtAt }: { data: DlData; builtAt: number }) {
   const [now, setNow] = useState(builtAt);
   const [tab, setTab] = useState<Tab>("deadline");
-  const [group, setGroup] = useState<DlGroup | "all">("all");
+  const [groups, setGroups] = useState<DlGroup[]>([]); // 고른 분야 (비어 있으면 전체)
+  const [view, setView] = useState<View>("timeline");
 
   // 주소 끝 #conference 로 '개최일 순' 탭을 바로 열 수 있다
   const selectTab = (t: Tab) => {
@@ -235,7 +244,31 @@ export default function DeadlinesView({ data, builtAt }: { data: DlData; builtAt
     };
   }, []);
 
-  const series = group === "all" ? data.series : data.series.filter((s) => s.group === group);
+  // 분야는 여러 개를 함께 고를 수 있다: 누를 때마다 켜고 끄며, All 은 전체 보기
+  const toggleGroup = (g: DlGroup) => setGroups((prev) => (prev.includes(g) ? prev.filter((x) => x !== g) : [...prev, g]));
+  const series = groups.length === 0 ? data.series : data.series.filter((s) => groups.includes(s.group));
+  // Timeline ↔ Map 전환 버튼 (각 보기의 제목 자리에 들어간다)
+  const switcher = (
+    <div role="tablist" aria-label="보기 전환" className="inline-flex border" style={{ borderColor: "var(--text-primary)" }}>
+      {(
+        [
+          ["timeline", "Timeline"],
+          ["map", "Map"],
+        ] as [View, string][]
+      ).map(([id, label]) => (
+        <button
+          key={id}
+          role="tab"
+          aria-selected={view === id}
+          onClick={() => setView(id)}
+          className="text-sm font-semibold px-3 py-1 transition-colors"
+          style={view === id ? { backgroundColor: "var(--text-primary)", color: "var(--bg-card)" } : { color: "var(--text-secondary)" }}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
   const chip = (active: boolean) =>
     `text-sm px-3 py-1 border transition-colors ${active ? "font-semibold" : "hover:bg-[var(--bg-secondary)]"}`;
 
@@ -247,28 +280,36 @@ export default function DeadlinesView({ data, builtAt }: { data: DlData; builtAt
         </p>
       )}
 
-      {/* 분야 필터: 타임라인과 아래 목록에 함께 적용 */}
-      <div className="flex flex-wrap gap-2 mb-5">
+      {/* 분야 필터: 타임라인과 아래 목록에 함께 적용. 여러 개를 고르면 합쳐서 보인다 */}
+      <div className="flex flex-wrap items-center gap-2 mb-5">
         <button
-          onClick={() => setGroup("all")}
-          className={chip(group === "all")}
-          style={group === "all" ? { backgroundColor: "var(--text-primary)", color: "var(--bg-card)", borderColor: "var(--text-primary)" } : { borderColor: "var(--border)", color: "var(--text-secondary)" }}
+          onClick={() => setGroups([])}
+          aria-pressed={groups.length === 0}
+          className={chip(groups.length === 0)}
+          style={groups.length === 0 ? { backgroundColor: "var(--text-primary)", color: "var(--bg-card)", borderColor: "var(--text-primary)" } : { borderColor: "var(--border)", color: "var(--text-secondary)" }}
         >
           All
         </button>
-        {dlGroups.map((g) => (
-          <button
-            key={g.id}
-            onClick={() => setGroup(g.id)}
-            className={chip(group === g.id)}
-            style={group === g.id ? { backgroundColor: g.bg, color: g.text, borderColor: g.text } : { borderColor: "var(--border)", color: g.text }}
-          >
-            {g.label}
-          </button>
-        ))}
+        {dlGroups.map((g) => {
+          const on = groups.includes(g.id);
+          return (
+            <button
+              key={g.id}
+              onClick={() => toggleGroup(g.id)}
+              aria-pressed={on}
+              className={chip(on)}
+              style={on ? { backgroundColor: g.bg, color: g.text, borderColor: g.text } : { borderColor: "var(--border)", color: g.text }}
+            >
+              {g.label}
+            </button>
+          );
+        })}
+        <span className="text-xs" style={{ color: "var(--text-muted)" }}>
+          여러 분야를 함께 고를 수 있습니다
+        </span>
       </div>
 
-      <DeadlineTimeline series={series} now={now} />
+      {view === "timeline" ? <DeadlineTimeline series={series} now={now} switcher={switcher} /> : <DeadlineMap series={series} now={now} switcher={switcher} />}
 
       <div className="flex flex-wrap gap-2 mt-10">
         {(

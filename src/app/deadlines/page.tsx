@@ -4,12 +4,15 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Metadata } from "next";
 import DeadlinesView from "@/components/DeadlinesView";
+import { manualConferences } from "@/data/deadlines";
 import { fmtKst, type DlData } from "@/lib/deadlines";
 
 export const metadata: Metadata = {
   title: "Conference Deadlines - AICA Lab",
   robots: { index: false, follow: false, nocache: true, googleBot: { index: false, follow: false } },
 };
+
+const manualNames = manualConferences.map((c) => c.title).join(" · ");
 
 // 빌드 시각. 화면의 D-day 는 브라우저에서 현재 시각으로 다시 계산한다.
 const BUILT_AT = Date.now();
@@ -40,7 +43,7 @@ export default function DeadlinesPage() {
         <a href="https://github.com/ccfddl/ccf-deadlines" target="_blank" rel="noopener noreferrer" className="hover:underline" style={{ color: "var(--accent)" }}>
           CCF-Deadlines
         </a>
-        {data.fetchedAt && ` (${fmtKst(data.fetchedAt, builtAt)} KST 갱신, 매일 자동 갱신)`} · ISLPED는 직접 관리. 마감일은 바뀔 수 있으니 제출 전 공식 사이트에서 꼭 확인하세요.
+        {data.fetchedAt && ` (${fmtKst(data.fetchedAt, builtAt)} KST 갱신, 매일 자동 갱신)`} · CCF-Deadlines 에 없는 학회는 공식 사이트에서 직접 확인해 관리 ({manualNames}). 마감일은 바뀔 수 있으니 제출 전 공식 사이트에서 꼭 확인하세요.
       </p>
       <DeadlinesView data={data} builtAt={builtAt} />
     </div>

@@ -8,11 +8,13 @@ import { join, resolve } from "node:path";
 import yaml from "js-yaml";
 import { dlConferences, manualConferences, manualNotifications, type DlGroup, type RawConference } from "@/data/deadlines";
 import { parseConfDate, parseDay, parseDeadline, type DlData, type DlSeries } from "@/lib/deadlines";
+import { locate } from "@/lib/geo";
 
 const SOURCE = "https://ccfddl.com/conference/allconf.yml";
 const OUT = join(resolve(__dirname, ".."), "src", "data", "deadlines.generated.json");
 const KEEP_SINCE = new Date().getUTCFullYear() - 2; // 예상 시기 계산용으로 지난 회차도 조금 남긴다
 
+const unknownPlaces = new Set<string>(); // 지도 좌표를 못 찾은 개최지 (빌드 로그에 경고)
 const shortName = (title: string) => title.replace(/^(IEEE\/ACM|ACM\/IEEE|IEEE|ACM)\s+/, "");
 
 function toSeries(raw: RawConference, group: DlGroup): DlSeries {
@@ -30,11 +32,15 @@ function toSeries(raw: RawConference, group: DlGroup): DlSeries {
       .map((c) => {
         const tz = String(c.timezone ?? "AoE");
         const date = String(c.date ?? "TBD");
+        const place = String(c.place ?? "");
+        const { geo, unknown } = locate(place);
+        for (const u of unknown) unknownPlaces.add(`${u} (${shortName(String(raw.title))} ${c.year})`);
         return {
           year: c.year,
           link: c.link,
           date,
-          place: String(c.place ?? ""),
+          place,
+          ...(geo.length ? { geo } : {}),
           ...parseConfDate(date, c.year),
           tz,
           items: (c.timeline ?? []).map((t) => ({
@@ -61,6 +67,7 @@ function build(fetched: RawConference[]): DlData {
     }
   }
   applyManualNotifications(series);
+  if (unknownPlaces.size) console.warn(`! 지도 위치를 모르는 개최지 (src/data/places.ts 에 추가): ${[...unknownPlaces].join(", ")}`);
   return { source: SOURCE, fetchedAt: Date.now(), missing, series };
 }
 

@@ -2,6 +2,7 @@
 // scripts/fetch-deadlines.ts 가 CCF-Deadlines 를 이 모양(DlData)으로 바꿔 저장하고,
 // /deadlines 페이지(components/DeadlinesView)가 보는 시점 기준으로 D-day·예상 시기를 계산한다.
 import type { DlGroup } from "@/data/deadlines";
+import type { Region } from "@/data/places";
 
 export interface DlItem {
   deadline: number | null; // 마감 시각 (UTC ms). 미정(TBD)이면 null
@@ -12,11 +13,23 @@ export interface DlItem {
   comment?: string; // 트랙·라운드 설명
 }
 
+// 개최지 좌표 (빌드 때 src/lib/geo.ts 로 계산). 한 회차가 여러 곳에서 열리면 여러 개
+export interface DlGeo {
+  lat: number;
+  lon: number;
+  city: string; // 원문의 도시 이름 ("Montréal")
+  cc: string; // 국가 코드
+  country: string; // 한국어 나라 이름
+  region: Region;
+  approx: boolean; // 도시를 몰라 나라 가운데쯤에 찍은 위치
+}
+
 export interface DlEdition {
   year: number;
   link: string;
   date: string; // 개최일 원문 ("June 5-9, 2027")
   place: string;
+  geo?: DlGeo[];
   start?: string; // 개최 시작일 (YYYY-MM-DD), 원문을 읽을 수 없으면 없음
   end?: string;
   tz: string;
@@ -155,7 +168,7 @@ export interface DlCycle {
   link?: string;
   deadline?: { at: number; estimate: boolean; comment?: string };
   notif?: { at: number; estimate: boolean };
-  conf?: { from: number; to: number; place: string; estimate: boolean };
+  conf?: { from: number; to: number; place: string; estimate: boolean; geo?: DlGeo[] };
 }
 
 const kstMidnight = (ymd: string) => Date.parse(`${ymd}T00:00:00+09:00`);
@@ -165,7 +178,9 @@ const shiftYears = (ts: number, years: number) => {
   return d.getTime();
 };
 const confOf = (ed: DlEdition) =>
-  ed.start && ed.end ? { from: kstMidnight(ed.start), to: kstMidnight(ed.end) + DAY - 1, place: ed.place, estimate: false } : undefined;
+  ed.start && ed.end
+    ? { from: kstMidnight(ed.start), to: kstMidnight(ed.end) + DAY - 1, place: ed.place, estimate: false, geo: ed.geo }
+    : undefined;
 
 // year 보다 앞선 회차 중 가장 최근의 '마감 → 결과' 간격 (ms)
 function prevGap(s: DlSeries, year: number): number | undefined {
