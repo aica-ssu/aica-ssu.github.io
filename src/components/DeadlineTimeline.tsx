@@ -1,10 +1,13 @@
 "use client";
 // /deadlines 맨 위의 타임라인: 이번 달부터 12개월.
 // 구역: 마감(◆, 축 위) · 결과 발표(●) · 개최 기간(막대). 점선 아이콘은 아직 발표되지 않아 지난 회차로 짐작한 날짜.
-// 학회에 마우스를 올리면(모바일은 한 번 탭) 그 회차의 마감·결과·개최만 진하게 보이고, 세로 안내선과 위쪽 안내 줄에 날짜가 나온다.
+// 고르기: 타임라인 위에서 마우스를 움직이면 가장 가까운 마감에 점선 세로줄이 붙는다(학회 이름 위에서는 그 학회).
+//   화면이 좁아 타임라인을 가로로 밀어야 할 때(모바일)는 위에 1년 전체를 줄인 막대가 나오고, 손가락으로 밀면 같은 세로줄이 움직이며
+//   타임라인이 그 마감으로 따라간다. 학회 이름을 한 번 탭해도 고를 수 있다.
+// 고른 회차의 마감·결과·개최만 진하게 보이고, 위쪽 안내 줄에 날짜가 나온다.
 // 그 회차의 결과가 아직 안 나왔다면, 결과 발표 뒤에 마감인 학회(떨어지면 이어서 낼 수 있는 곳)의 마감도 진하게 보인다.
 // 좌표는 % 로 두고, 라벨이 겹치지 않도록 줄(lane)을 나누는 계산만 기준 폭(BASE_W px)으로 한다.
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import TierTag from "@/components/TierTag";
 import { dlGroups, type DlGroup } from "@/data/deadlines";
 import { cyclesOf, daysLeft, fmtKst, kstToday, type DlCycle, type DlSeries } from "@/lib/deadlines";
@@ -22,6 +25,10 @@ const DIM = 0.12;
 const colorOf = Object.fromEntries(dlGroups.map((g) => [g.id, g.text])) as Record<DlGroup, string>;
 const bgOf = Object.fromEntries(dlGroups.map((g) => [g.id, g.bg])) as Record<DlGroup, string>;
 const kstMidnight = (ymd: string) => Date.parse(`${ymd}T00:00:00+09:00`);
+const md = (at: number) => {
+  const d = new Date(at + 9 * 3600_000);
+  return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`;
+};
 
 // 겹치지 않게 줄 번호를 붙인다 (구간 [a, b] px 기준, 왼쪽부터 채움)
 function assignLanes<T>(items: T[], span: (t: T) => [number, number]): { item: T; lane: number }[] {
@@ -64,11 +71,14 @@ function Legend() {
 }
 
 // 마우스를 올린 회차의 일정(첫 줄)과, 결과 발표 뒤에 낼 수 있는 학회 수(둘째 줄)
-function CycleInfo({ c, now, nextCount }: { c: DlCycle | undefined; now: number; nextCount: number }) {
+function CycleInfo({ c, now, nextCount, strip }: { c: DlCycle | undefined; now: number; nextCount: number; strip: boolean }) {
   if (!c)
     return (
       <div style={{ color: "var(--text-muted)" }}>
-        <div>학회에 마우스를 올리면(모바일은 탭) 그 회차의 마감 → 결과 발표 → 개최 일정만 진하게 보입니다.</div>
+        <div>
+          {strip ? "아래 막대를 손가락으로 밀면" : "타임라인 위에서 마우스를 움직이면"} 가장 가까운 마감에 세로줄이 붙고, 그 회차의 마감 → 결과 발표 → 개최
+          일정만 진하게 보입니다.
+        </div>
         <div>결과 발표 뒤에 마감인 학회(떨어지면 이어서 낼 수 있는 곳)도 함께 진하게 보입니다.</div>
       </div>
     );
@@ -119,7 +129,35 @@ function CycleInfo({ c, now, nextCount }: { c: DlCycle | undefined; now: number;
 }
 
 export default function DeadlineTimeline({ series, now, switcher }: { series: DlSeries[]; now: number; switcher?: React.ReactNode }) {
-  const [hover, setHover] = useState<string | null>(null);
+  const [hover, setHover] = useState<string | null>(null); // 고른 회차 id
+  const scroller = useRef<HTMLDivElement>(null); // 가로로 밀리는 틀
+  const area = useRef<HTMLDivElement>(null); // 차트 부분
+  const strip = useRef<HTMLDivElement>(null); // 모바일용 1년 막대
+  // 타임라인이 화면보다 넓을 때, 지금 보이는 구간 (차트 폭 기준 0~1). 넓으면 null → 막대를 숨긴다
+  const [win, setWin] = useState<[number, number] | null>(null);
+
+  useEffect(() => {
+    const sc = scroller.current;
+    const ar = area.current;
+    if (!sc || !ar) return;
+    const update = () => {
+      // 차트 틀이 화면 폭(좌우 여백 16px 씩 뺀 것)에 들어가면 막대가 필요 없다.
+      // scrollWidth 로 보면 오른쪽 끝 학회 이름이 조금 삐져나온 것까지 넘친다고 잘못 본다
+      if (ar.parentElement!.offsetWidth <= sc.clientWidth - 31) return setWin(null);
+      const s = sc.getBoundingClientRect();
+      const a = ar.getBoundingClientRect();
+      const f = (v: number) => Math.round(Math.min(Math.max((v - a.left) / a.width, 0), 1) * 1000) / 1000;
+      const next: [number, number] = [f(s.left), f(s.right)];
+      setWin((prev) => (prev && prev[0] === next[0] && prev[1] === next[1] ? prev : next));
+    };
+    const ro = new ResizeObserver(update); // 처음 한 번도 여기서 불린다
+    ro.observe(sc);
+    sc.addEventListener("scroll", update, { passive: true });
+    return () => {
+      ro.disconnect();
+      sc.removeEventListener("scroll", update);
+    };
+  }, []);
 
   const today = kstToday(now);
   const [ty, tm] = today.split("-").map(Number);
@@ -160,11 +198,11 @@ export default function DeadlineTimeline({ series, now, switcher }: { series: Dl
   const isNext = (c: DlCycle) => after !== undefined && c.id !== active?.id && !!c.deadline && c.deadline.at > after;
   const nextCount = dls.filter(isNext).length;
   const touch = () => typeof window !== "undefined" && window.matchMedia("(hover: none)").matches;
+  // 마우스 올리기는 차트 전체에서 한 번에 처리한다 (아래 onPointerMove). 여기는 키보드·탭
   const handlers = (c: DlCycle) => ({
-    onMouseEnter: () => setHover(c.id),
-    onMouseLeave: () => setHover(null),
+    "data-cid": c.id,
     onFocus: () => setHover(c.id),
-    onBlur: () => setHover(null),
+    onBlur: () => setHover((h) => (h === c.id ? null : h)),
     // 터치 화면: 첫 탭은 강조만, 두 번째 탭에 학회 사이트로 이동
     onClick: (e: React.MouseEvent) => {
       if (touch() && hover !== c.id) {
@@ -173,12 +211,51 @@ export default function DeadlineTimeline({ series, now, switcher }: { series: Dl
       }
     },
   });
+
+  // 세로줄은 늘 가장 가까운 마감에 붙는다. 하루 남짓(2.5px) 안쪽은 같은 때로 보고, 그중에서는 마우스 높이에 가까운 줄을 고른다
+  const dlPos = dlL
+    .map(({ item, lane }) => ({ c: item, x: px(item.deadline!.at), y: TOP_PAD + (nDl - 1 - lane) * LANE + 8 }))
+    .sort((p, q) => p.x - q.x || q.y - p.y);
+  const nearest = (bx: number, by?: number) => {
+    if (dlPos.length === 0) return undefined;
+    const min = Math.min(...dlPos.map((p) => Math.abs(p.x - bx)));
+    const near = dlPos.filter((p) => Math.abs(p.x - bx) <= min + 2.5);
+    if (by !== undefined) return near.reduce((a, b) => (Math.abs(b.y - by) < Math.abs(a.y - by) ? b : a)).c;
+    return (near.find((p) => p.c.id === hover) ?? near[0]).c;
+  };
+  // 고른 마감이 가운데 오도록 타임라인을 가로로 민다 (모바일)
+  const centerOn = (bx: number) => {
+    const sc = scroller.current;
+    const ar = area.current;
+    if (!sc || !ar) return;
+    const s = sc.getBoundingClientRect();
+    const a = ar.getBoundingClientRect();
+    sc.scrollLeft = a.left - s.left + sc.scrollLeft + (bx / BASE_W) * a.width - sc.clientWidth / 2;
+  };
+  const pick = (c: DlCycle | undefined) => {
+    if (!c) return;
+    setHover(c.id);
+    centerOn(px(c.deadline!.at));
+  };
+  const pickOnStrip = (clientX: number) => {
+    const r = strip.current?.getBoundingClientRect();
+    if (r) pick(nearest(((clientX - r.left) / r.width) * BASE_W));
+  };
+  // 데스크탑: 마우스가 학회 이름 위면 그 학회, 빈 곳이면 가장 가까운 마감
+  const onAreaMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== "mouse") return;
+    const item = (e.target as Element).closest<HTMLElement>("[data-cid]");
+    if (item?.dataset.cid) return setHover(item.dataset.cid);
+    const r = e.currentTarget.getBoundingClientRect();
+    setHover(nearest(((e.clientX - r.left) / r.width) * BASE_W, e.clientY - r.top)?.id ?? null);
+  };
+  const activeDlX = active?.deadline && inWin(active.deadline.at) ? px(active.deadline.at) : undefined;
   const linkCls = "absolute flex items-center gap-1 whitespace-nowrap text-[11px] leading-none transition-opacity";
 
   // 마우스를 올린 회차의 세로 안내선
   const guides: { x: number; key: string }[] = [];
   if (active) {
-    if (active.deadline && inWin(active.deadline.at)) guides.push({ key: "d", x: px(active.deadline.at) });
+    // 마감 자리에는 아래에서 굵은 세로줄을 따로 그린다
     if (active.notif && inWin(active.notif.at)) guides.push({ key: "n", x: px(active.notif.at) });
     if (active.conf && active.conf.to >= now && active.conf.from < end) guides.push({ key: "c", x: px(active.conf.from) });
   }
@@ -199,11 +276,78 @@ export default function DeadlineTimeline({ series, now, switcher }: { series: Dl
         <Legend />
       </div>
       {/* 높이를 미리 잡아 둔다: 안내 줄 높이가 바뀌어 타임라인이 움직이면 마우스가 항목에서 벗어나 깜빡인다 */}
-      <div className="text-xs mb-2 min-h-[3.25em] sm:min-h-[4.875em] leading-relaxed flex flex-col justify-end">
-        <CycleInfo c={active} now={now} nextCount={nextCount} />
+      <div className="text-xs mb-2 min-h-[8.125em] sm:min-h-[4.875em] leading-relaxed flex flex-col justify-end">
+        <CycleInfo c={active} now={now} nextCount={nextCount} strip={!!win} />
       </div>
 
-      <div className="overflow-x-auto -mx-4 px-4 pb-1">
+      {/* 모바일: 1년 전체를 줄인 막대. 손가락으로 밀면 가장 가까운 마감을 고르고 아래 타임라인이 따라간다 */}
+      {win && (
+        <div
+          ref={strip}
+          role="slider"
+          tabIndex={0}
+          aria-label="마감 고르기"
+          aria-valuemin={0}
+          aria-valuemax={Math.max(dlPos.length - 1, 0)}
+          aria-valuenow={Math.max(dlPos.findIndex((p) => p.c.id === hover), 0)}
+          aria-valuetext={active ? `${active.s.name} ${active.year} 마감` : "고른 학회 없음"}
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            pickOnStrip(e.clientX);
+          }}
+          onPointerMove={(e) => e.currentTarget.hasPointerCapture(e.pointerId) && pickOnStrip(e.clientX)}
+          onKeyDown={(e) => {
+            if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+            e.preventDefault();
+            const i = dlPos.findIndex((p) => p.c.id === hover);
+            const j = i === -1 ? 0 : Math.min(Math.max(i + (e.key === "ArrowRight" ? 1 : -1), 0), dlPos.length - 1);
+            pick(dlPos[j]?.c);
+          }}
+          className="relative h-11 mb-2 border select-none touch-none cursor-pointer"
+          style={{ borderColor: "var(--border)", backgroundColor: "var(--bg-card)" }}
+        >
+          {/* 지금 아래 타임라인에 보이는 구간 (스크롤바처럼 아래쪽 띠) */}
+          <div className="absolute top-0 bottom-0" style={{ left: `${win[0] * 100}%`, width: `${(win[1] - win[0]) * 100}%`, backgroundColor: "var(--bg-secondary)" }} />
+          <div className="absolute bottom-0 h-[3px] rounded-full" style={{ left: `${win[0] * 100}%`, width: `${(win[1] - win[0]) * 100}%`, backgroundColor: "var(--text-muted)" }} />
+          {Array.from({ length: MONTHS }, (_, i) => {
+            const m = monthStart(i);
+            const x = px(m.ts);
+            return (
+              <div key={i}>
+                {i > 0 && <div className="absolute top-0 bottom-0 border-l" style={{ left: pct(x), borderColor: "var(--border)" }} />}
+                <span
+                  className="absolute text-[9px] whitespace-nowrap"
+                  style={{ left: pct((x + px(monthStart(i + 1).ts)) / 2), top: 25, transform: "translateX(-50%)", color: "var(--text-muted)" }}
+                >
+                  {m.m}월
+                </span>
+              </div>
+            );
+          })}
+          <div className="absolute top-0 bottom-0" style={{ left: pct(px(now)), borderLeft: "1.5px solid #ef4444" }} />
+          {active && after !== undefined && inWin(after) && (
+            <div className="absolute right-0 top-0" style={{ left: pct(px(after)), height: 22, backgroundColor: bgOf[active.s.group] }} />
+          )}
+          {dlPos.map(({ c, x }) => (
+            <div
+              key={c.id}
+              className="absolute w-[2px]"
+              style={{
+                left: pct(x),
+                top: 4,
+                height: 15,
+                backgroundColor: colorOf[c.s.group],
+                opacity: active ? (c.id === active.id || isNext(c) ? 1 : 0.15) : c.deadline!.estimate ? 0.35 : 0.8,
+              }}
+            />
+          ))}
+          {active && activeDlX !== undefined && (
+            <div className="absolute top-0 bottom-0" style={{ left: `calc(${pct(activeDlX)} - 1px)`, borderLeft: `2px dashed ${colorOf[active.s.group]}` }} />
+          )}
+        </div>
+      )}
+
+      <div ref={scroller} className="overflow-x-auto -mx-4 px-4 pb-1">
         <div className="flex border" style={{ minWidth: BASE_W + GUTTER, height, borderColor: "var(--border)", backgroundColor: "var(--bg-card)" }}>
           {/* 구역 이름 */}
           <div className="relative shrink-0 border-r" style={{ width: GUTTER, borderColor: "var(--border)" }}>
@@ -219,7 +363,7 @@ export default function DeadlineTimeline({ series, now, switcher }: { series: Dl
             ))}
           </div>
 
-          <div className="relative flex-1" onMouseLeave={() => setHover(null)}>
+          <div ref={area} className="relative flex-1" onPointerMove={onAreaMove} onPointerLeave={(e) => e.pointerType === "mouse" && setHover(null)}>
             {/* 축 띠 (월 이름보다 먼저 그려야 글자가 가려지지 않는다) */}
             <div className="absolute left-0 right-0" style={{ top: axisY, height: AXIS_H, backgroundColor: "var(--bg-secondary)" }} />
             <div className="absolute left-0 right-0 border-t" style={{ top: axisY, borderColor: "var(--border)" }} />
@@ -254,6 +398,29 @@ export default function DeadlineTimeline({ series, now, switcher }: { series: Dl
               guides.map((g) => (
                 <div key={g.key} className="absolute top-0 bottom-0 border-l border-dashed pointer-events-none" style={{ left: pct(g.x), borderColor: colorOf[active.s.group] }} />
               ))}
+
+            {/* 고른 마감의 세로줄과 날짜 */}
+            {active && activeDlX !== undefined && (
+              <>
+                <div
+                  className="absolute top-0 bottom-0 pointer-events-none"
+                  style={{ left: `calc(${pct(activeDlX)} - 1px)`, borderLeft: `2px dashed ${colorOf[active.s.group]}` }}
+                />
+                <span
+                  className="absolute z-[1] text-[10px] font-semibold leading-none px-1 py-[3px] whitespace-nowrap pointer-events-none"
+                  style={{
+                    left: pct(activeDlX),
+                    top: axisY + 5,
+                    transform: `translateX(${activeDlX < 40 ? "-4px" : activeDlX > BASE_W - 40 ? "calc(-100% + 4px)" : "-50%"})`,
+                    backgroundColor: colorOf[active.s.group],
+                    color: "#fff",
+                  }}
+                >
+                  {active.deadline!.estimate ? "~" : ""}
+                  {md(active.deadline!.at)} 마감
+                </span>
+              </>
+            )}
 
             {/* 결과 발표 뒤 구간: 이 구간의 마감은 떨어진 뒤에도 낼 수 있다 */}
             {active && after !== undefined && inWin(after) && (
