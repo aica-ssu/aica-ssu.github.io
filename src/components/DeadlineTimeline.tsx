@@ -51,54 +51,29 @@ function Marker({ shape, color, estimate }: { shape: "diamond" | "circle"; color
   return <span className={`${base} shrink-0 inline-block`} style={estimate ? { border: `1px dashed ${color}` } : { backgroundColor: color }} />;
 }
 
+// 범례는 점선(예상)만: 마감·결과·개최는 왼쪽 칸 이름으로, 오늘은 빨간 줄의 글자로 알 수 있다
 function Legend() {
   const c = "var(--text-secondary)";
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" style={{ color: c }}>
-      <span className="inline-flex items-center gap-1"><Marker shape="diamond" color={c} estimate={false} /> 마감</span>
-      <span className="inline-flex items-center gap-1"><Marker shape="circle" color={c} estimate={false} /> 결과 발표</span>
-      <span className="inline-flex items-center gap-1">
-        <span className="w-4 h-2 rounded-sm inline-block" style={{ backgroundColor: c, opacity: 0.55 }} /> 개최
-      </span>
-      <span className="inline-flex items-center gap-1">
-        <Marker shape="diamond" color={c} estimate /> <Marker shape="circle" color={c} estimate /> 예상(미발표)
-      </span>
-      <span className="inline-flex items-center gap-1">
-        <span className="w-px h-3 inline-block" style={{ backgroundColor: "#ef4444" }} /> 오늘
-      </span>
-    </div>
+    <span className="inline-flex items-center gap-1 text-xs" style={{ color: c }}>
+      <Marker shape="diamond" color={c} estimate /> <Marker shape="circle" color={c} estimate /> 예상
+    </span>
   );
 }
 
-// 마우스를 올린 회차의 일정(첫 줄)과, 결과 발표 뒤에 낼 수 있는 학회 수(둘째 줄)
-function CycleInfo({ c, now, nextCount, strip }: { c: DlCycle | undefined; now: number; nextCount: number; strip: boolean }) {
-  if (!c)
-    return (
-      <div style={{ color: "var(--text-muted)" }}>
-        <div>
-          {strip ? "아래 막대를 손가락으로 밀면" : "타임라인 위에서 마우스를 움직이면"} 가장 가까운 마감에 세로줄이 붙고, 그 회차의 마감 → 결과 발표 → 개최
-          일정만 진하게 보입니다.
-        </div>
-        <div>결과 발표 뒤에 마감인 학회(떨어지면 이어서 낼 수 있는 곳)도 함께 진하게 보입니다.</div>
-      </div>
-    );
-  const d = (at: number, est: boolean, time = false) =>
-    `${est ? "~" : ""}${fmtKst(at, now, time)}${est ? " (예상)" : ""}`;
+// 고른 회차의 일정(첫 줄)과, 결과 발표 뒤에 마감인 학회 수(둘째 줄). 고르기 전에는 비워 둔다
+function CycleInfo({ c, now, nextCount }: { c: DlCycle | undefined; now: number; nextCount: number }) {
+  if (!c) return null;
+  const d = (at: number, est: boolean, time = false) => `${est ? "~" : ""}${fmtKst(at, now, time)}${est ? " (예상)" : ""}`;
   const parts: string[] = [];
   if (c.deadline) parts.push(`마감 ${d(c.deadline.at, c.deadline.estimate, !c.deadline.estimate)}${c.deadline.estimate ? "" : ` · D-${Math.max(daysLeft(c.deadline.at, now), 0)}`}`);
   else parts.push("마감 지남");
-  parts.push(
-    !c.notif
-      ? "결과 발표일 정보 없음"
-      : c.notif.at <= now
-        ? `결과 발표됨 (${fmtKst(c.notif.at, now, false)})`
-        : `결과 ${d(c.notif.at, c.notif.estimate)}`,
-  );
+  parts.push(!c.notif ? "결과 미정" : c.notif.at <= now ? `결과 발표됨 (${fmtKst(c.notif.at, now, false)})` : `결과 ${d(c.notif.at, c.notif.estimate)}`);
   if (c.conf) {
     const s = new Date(c.conf.from + 9 * 3600_000).toISOString().slice(0, 10);
     const e = new Date(c.conf.to + 9 * 3600_000).toISOString().slice(0, 10);
-    parts.push(`개최 ${c.conf.estimate ? "~" : ""}${s.replace(/-/g, ".")} – ${e.slice(5).replace("-", ".")}${c.conf.estimate ? " (예상)" : ""}${c.conf.place ? ` · ${c.conf.place}` : ""}`);
-  } else parts.push("개최일 정보 없음");
+    parts.push(`개최 ${c.conf.estimate ? "~" : ""}${s.replace(/-/g, ".")} – ${e.slice(5).replace("-", ".")}${c.conf.estimate ? " (예상)" : ""}`);
+  } else parts.push("개최 미정");
 
   let next: React.ReactNode = null;
   if (c.notif && c.notif.at > now) {
@@ -107,21 +82,26 @@ function CycleInfo({ c, now, nextCount, strip }: { c: DlCycle | undefined; now: 
     next =
       nextCount > 0 ? (
         <>
-          결과 발표 {when} 뒤에 마감인 학회 <strong style={{ color: "var(--text-primary)" }}>{nextCount}곳</strong>도 진하게 표시 — 떨어지면 이어서 낼 수 있는 곳
+          결과 {when} 뒤 마감 <strong style={{ color: "var(--text-primary)" }}>{nextCount}곳</strong>
         </>
       ) : (
-        <>결과 발표 {when} 뒤로는 타임라인 안에 마감인 학회가 없습니다</>
+        <>결과 {when} 뒤 마감 없음</>
       );
-  } else if (!c.notif) next = "결과 발표일을 몰라 이어서 낼 수 있는 학회는 표시하지 않습니다";
+  }
 
   return (
     <div>
-      <div>
+      {/* 데스크탑은 한 줄로 자른다: 줄 수가 바뀌어 타임라인이 움직이면 마우스 아래 학회가 바뀌어 깜빡인다 */}
+      <div className="sm:truncate">
         <strong style={{ color: colorOf[c.s.group] }}>
           {c.s.name} {c.year}
         </strong>{" "}
         <TierTag k={c.s.key} />
-        <span style={{ color: "var(--text-secondary)" }}> &nbsp;{parts.join("  →  ")}</span>
+        <span style={{ color: "var(--text-secondary)" }}>
+          {" "}
+          &nbsp;{parts.join("  →  ")}
+          {c.conf?.place && <span className="hidden sm:inline"> · {c.conf.place}</span>}
+        </span>
       </div>
       {next && <div style={{ color: "var(--text-secondary)" }}>↳ {next}</div>}
     </div>
@@ -263,21 +243,17 @@ export default function DeadlineTimeline({ series, now, switcher }: { series: Dl
   return (
     <section className="mb-2">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-        <div className="flex items-center gap-3">
-          {switcher ?? (
-            <h2 className="text-base font-bold" style={{ color: "var(--text-primary)" }}>
-              Timeline
-            </h2>
-          )}
-          <span className="text-xs" style={{ color: "var(--text-muted)" }}>
-            앞으로 12개월
-          </span>
-        </div>
+        {switcher ?? (
+          <h2 className="text-base font-bold" style={{ color: "var(--text-primary)" }}>
+            Timeline
+          </h2>
+        )}
         <Legend />
       </div>
-      {/* 높이를 미리 잡아 둔다: 안내 줄 높이가 바뀌어 타임라인이 움직이면 마우스가 항목에서 벗어나 깜빡인다 */}
-      <div className="text-xs mb-2 min-h-[8.125em] sm:min-h-[4.875em] leading-relaxed flex flex-col justify-end">
-        <CycleInfo c={active} now={now} nextCount={nextCount} strip={!!win} />
+      {/* 높이를 미리 잡아 둔다: 안내 줄 높이가 바뀌어 타임라인이 움직이면 마우스가 항목에서 벗어나 깜빡인다.
+          데스크탑 2줄(첫 줄은 잘라서 한 줄), 모바일 3줄(개최지는 빼서 첫 줄이 2줄 안쪽) */}
+      <div className="text-xs mb-2 min-h-[4.875em] sm:min-h-[3.25em] leading-relaxed flex flex-col justify-end">
+        <CycleInfo c={active} now={now} nextCount={nextCount} />
       </div>
 
       {/* 모바일: 1년 전체를 줄인 막대. 손가락으로 밀면 가장 가까운 마감을 고르고 아래 타임라인이 따라간다 */}
@@ -424,18 +400,7 @@ export default function DeadlineTimeline({ series, now, switcher }: { series: Dl
 
             {/* 결과 발표 뒤 구간: 이 구간의 마감은 떨어진 뒤에도 낼 수 있다 */}
             {active && after !== undefined && inWin(after) && (
-              <>
-                <div className="absolute right-0 top-0 pointer-events-none" style={{ left: pct(px(after)), height: axisY, backgroundColor: bgOf[active.s.group], opacity: 0.55 }} />
-                {px(after) < BASE_W - 100 && (
-                  <span
-                    className="absolute text-[10px] font-semibold whitespace-nowrap pointer-events-none"
-                    // '오늘' 글자와 겹치지 않게 오른쪽으로 비킨다
-                    style={{ left: `calc(${pct(Math.max(px(after), px(now) + 56))} + 4px)`, top: 4, color: colorOf[active.s.group] }}
-                  >
-                    결과 발표 뒤 마감 →
-                  </span>
-                )}
-              </>
+              <div className="absolute right-0 top-0 pointer-events-none" style={{ left: pct(px(after)), height: axisY, backgroundColor: bgOf[active.s.group], opacity: 0.55 }} />
             )}
 
             {/* 마감 */}
@@ -509,10 +474,6 @@ export default function DeadlineTimeline({ series, now, switcher }: { series: Dl
           </div>
         </div>
       </div>
-      <p className="text-[11px] mt-1" style={{ color: "var(--text-muted)" }}>
-        항목을 누르면 학회 사이트로 이동합니다. 마감은 학회마다 다음 마감 하나만, 결과 발표일이 공지되지 않은 학회는 지난 회차 간격으로 짐작해 점선으로 표시합니다.
-        &lsquo;결과 발표 뒤 마감&rsquo;은 위에서 고른 분야·등급 안에서만 찾습니다.
-      </p>
     </section>
   );
 }

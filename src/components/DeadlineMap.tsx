@@ -72,16 +72,10 @@ function Legend() {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" style={{ color: c }}>
       <span className="inline-flex items-center gap-1">
-        <span className="w-2.5 h-2.5 rounded-full inline-block" style={{ backgroundColor: c }} /> 아직 낼 수 있음
+        <span className="w-2.5 h-2.5 rounded-full inline-block" style={{ backgroundColor: c }} /> 마감 전
       </span>
       <span className="inline-flex items-center gap-1">
         <span className="w-2.5 h-2.5 rounded-full inline-block border" style={{ borderColor: c }} /> 마감 지남
-      </span>
-      <span className="inline-flex items-center gap-1">
-        <span className="w-4 h-4 rounded-full inline-flex items-center justify-center text-[9px] font-bold" style={{ backgroundColor: c, color: "var(--bg-card)" }}>
-          3
-        </span>
-        같은 곳 여러 학회
       </span>
     </div>
   );
@@ -210,7 +204,7 @@ export default function DeadlineMap({ series, now, switcher }: { series: DlSerie
     const k = p.g.country;
     if (!byCountry.has(k)) byCountry.set(k, { region: p.g.region, cities: new Map() });
     const cities = byCountry.get(k)!.cities;
-    const ck = p.g.approx ? `${p.g.city} (도시 미확인)` : p.g.city;
+    const ck = p.g.approx ? `${p.g.city} (대략)` : p.g.city;
     if (!cities.has(ck)) cities.set(ck, { geo: p.g, pins: [] });
     cities.get(ck)!.pins.push(p);
   }
@@ -223,12 +217,7 @@ export default function DeadlineMap({ series, now, switcher }: { series: DlSerie
   return (
     <section className="mb-2">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-        <div className="flex items-center gap-3">
-          {switcher}
-          <span className="text-xs" style={{ color: "var(--text-muted)" }}>
-            개최지가 발표된 학회 {placed.length}곳
-          </span>
-        </div>
+        {switcher}
         <Legend />
       </div>
 
@@ -248,9 +237,6 @@ export default function DeadlineMap({ series, now, switcher }: { series: DlSerie
             </button>
           );
         })}
-        <span className="text-xs ml-1" style={{ color: "var(--text-muted)" }}>
-          점에 마우스를 올리면 그곳 학회가 나오고, 누르면 고정됩니다.
-        </span>
       </div>
 
       <div ref={boxRef} className="relative border overflow-hidden select-none" style={{ height: H, borderColor: "var(--border)", backgroundColor: "var(--bg-card)" }}>
@@ -350,7 +336,7 @@ export default function DeadlineMap({ series, now, switcher }: { series: DlSerie
               {[...new Set(active.pins.map((p) => p.g.city))].join(" · ")}{" "}
               <span className="font-normal" style={{ color: "var(--text-muted)" }}>
                 {[...new Set(active.pins.map((p) => p.g.country))].join(" · ")}
-                {active.pins.some((p) => p.g.approx) && " (도시를 몰라 나라 위치에 표시)"}
+                {active.pins.some((p) => p.g.approx) && " (대략)"}
               </span>
             </div>
             <ul className="space-y-1">
@@ -371,7 +357,6 @@ export default function DeadlineMap({ series, now, switcher }: { series: DlSerie
                 </li>
               ))}
             </ul>
-            {!pinned && <div className="mt-1.5 text-[10px]" style={{ color: "var(--text-muted)" }}>누르면 고정 · 학회 이름을 누르면 사이트로 이동</div>}
           </div>
         )}
       </div>
@@ -419,8 +404,7 @@ export default function DeadlineMap({ series, now, switcher }: { series: DlSerie
       </div>
       <p className="text-[11px] mt-2" style={{ color: "var(--text-muted)" }}>
         {unplaced.length > 0 && <>개최지 미정·온라인: {unplaced.map((c) => `${c.s.name} ${c.year}`).join(", ")}. </>}
-        {noVenue.length > 0 && <>다음 회차 개최지가 아직 발표되지 않아 지도에 없는 학회 {noVenue.length}곳. </>}
-        지도: Natural Earth (world-atlas). 개최지 좌표는 도시 단위의 대략 위치입니다.
+        {noVenue.length > 0 && <>개최지 미발표 {noVenue.length}곳.</>}
       </p>
     </section>
   );

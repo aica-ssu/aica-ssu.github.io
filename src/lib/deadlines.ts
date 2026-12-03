@@ -275,6 +275,13 @@ export function fmtKst(ts: number, now: number, withTime = true): string {
   return `${yr}${p.m}/${p.d} (${p.w})${withTime ? ` ${p.hm}` : ""}`;
 }
 
+// 목록용 짧은 날짜: "12/05(토) 20:59". 올해가 아니면 "2027/03/06(토)". 예상 날짜는 요일 없이
+export function fmtSlash(ts: number, now: number, withTime = true, withDay = true): string {
+  const p = kstParts(ts);
+  const yr = p.y !== kstParts(now).y ? `${p.y}/` : "";
+  return `${yr}${p.m.padStart(2, "0")}/${p.d.padStart(2, "0")}${withDay ? `(${p.w})` : ""}${withTime ? ` ${p.hm}` : ""}`;
+}
+
 // 학회가 공지한 원래 시각: "11/16 23:59 AoE"
 export function fmtRaw(raw: string, tz: string): string {
   const m = raw.match(/^\d{4}-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
