@@ -5,6 +5,7 @@
 // 그 회차의 결과가 아직 안 나왔다면, 결과 발표 뒤에 마감인 학회(떨어지면 이어서 낼 수 있는 곳)의 마감도 진하게 보인다.
 // 좌표는 % 로 두고, 라벨이 겹치지 않도록 줄(lane)을 나누는 계산만 기준 폭(BASE_W px)으로 한다.
 import { useState } from "react";
+import TierTag from "@/components/TierTag";
 import { dlGroups, type DlGroup } from "@/data/deadlines";
 import { cyclesOf, daysLeft, fmtKst, kstToday, type DlCycle, type DlSeries } from "@/lib/deadlines";
 
@@ -108,7 +109,8 @@ function CycleInfo({ c, now, nextCount }: { c: DlCycle | undefined; now: number;
       <div>
         <strong style={{ color: colorOf[c.s.group] }}>
           {c.s.name} {c.year}
-        </strong>
+        </strong>{" "}
+        <TierTag k={c.s.key} />
         <span style={{ color: "var(--text-secondary)" }}> &nbsp;{parts.join("  →  ")}</span>
       </div>
       {next && <div style={{ color: "var(--text-secondary)" }}>↳ {next}</div>}
@@ -342,7 +344,7 @@ export default function DeadlineTimeline({ series, now, switcher }: { series: Dl
       </div>
       <p className="text-[11px] mt-1" style={{ color: "var(--text-muted)" }}>
         항목을 누르면 학회 사이트로 이동합니다. 마감은 학회마다 다음 마감 하나만, 결과 발표일이 공지되지 않은 학회는 지난 회차 간격으로 짐작해 점선으로 표시합니다.
-        &lsquo;결과 발표 뒤 마감&rsquo;은 위에서 고른 분야 안에서만 찾습니다.
+        &lsquo;결과 발표 뒤 마감&rsquo;은 위에서 고른 분야·등급 안에서만 찾습니다.
       </p>
     </section>
   );

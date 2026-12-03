@@ -44,6 +44,12 @@ export default function DeadlinesPage() {
           CCF-Deadlines
         </a>
         {data.fetchedAt && ` (${fmtKst(data.fetchedAt, builtAt)} KST 갱신, 매일 자동 갱신)`} · CCF-Deadlines 에 없는 학회는 공식 사이트에서 직접 확인해 관리 ({manualNames}). 마감일은 바뀔 수 있으니 제출 전 공식 사이트에서 꼭 확인하세요.
+        <br />
+        학회 목록과 최우수·우수 등급:{" "}
+        <a href="http://www.kiise.or.kr/TopConferences/data/SW분야우수학술대회목록_2024.pdf" target="_blank" rel="noopener noreferrer" className="hover:underline" style={{ color: "var(--accent)" }}>
+          2024년 한국정보과학회 우수학술대회 목록
+        </a>{" "}
+        (main track 논문 기준).
       </p>
       <DeadlinesView data={data} builtAt={builtAt} />
     </div>

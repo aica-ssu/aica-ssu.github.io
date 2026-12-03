@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { geoNaturalEarth1, geoPath } from "d3-geo";
 import type { FeatureCollection, MultiLineString } from "geojson";
 import type { GeometryCollection, Topology } from "topojson-specification";
+import TierTag from "@/components/TierTag";
 import { dlGroups, type DlGroup } from "@/data/deadlines";
 import { cyclesOf, daysLeft, fmtKst, type DlCycle, type DlGeo, type DlSeries } from "@/lib/deadlines";
 
@@ -358,6 +359,7 @@ export default function DeadlineMap({ series, now, switcher }: { series: DlSerie
                   <a href={p.c.link} target="_blank" rel="noopener noreferrer" className="font-semibold hover:underline" style={{ color: colorOf[p.c.s.group] }}>
                     {p.c.s.name} {p.c.year}
                   </a>{" "}
+                  <TierTag k={p.c.s.key} />{" "}
                   <span style={{ color: "var(--text-secondary)" }}>
                     {yearOf(p.c.conf!.from) !== yearOf(now) && `${yearOf(p.c.conf!.from)}. `}
                     {confRange(p.c)}

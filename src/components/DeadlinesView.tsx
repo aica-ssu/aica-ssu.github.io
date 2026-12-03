@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import DeadlineTimeline from "@/components/DeadlineTimeline";
-import { dlGroups, type DlGroup } from "@/data/deadlines";
+import TierTag from "@/components/TierTag";
+import { dlGroups, dlTiers, tierOf, type DlGroup, type DlTier } from "@/data/deadlines";
 import {
   daysLeft,
   estimateNext,
@@ -64,6 +65,7 @@ function Title({ s, ed, year, note }: { s: DlSeries; ed?: DlEdition; year: numbe
         {s.name} {year}
       </a>
       <GroupTag g={s.group} />
+      <TierTag k={s.key} />
       {note && (
         <span className="text-xs truncate max-w-full sm:max-w-[26rem]" title={note} style={{ color: "var(--text-muted)" }}>
           {note}
@@ -224,6 +226,7 @@ export default function DeadlinesView({ data, builtAt }: { data: DlData; builtAt
   const [now, setNow] = useState(builtAt);
   const [tab, setTab] = useState<Tab>("deadline");
   const [groups, setGroups] = useState<DlGroup[]>([]); // 고른 분야 (비어 있으면 전체)
+  const [tier, setTier] = useState<DlTier | null>(null); // 정보과학회 등급 (null 이면 전체)
   const [view, setView] = useState<View>("timeline");
 
   // 주소 끝 #conference 로 '개최일 순' 탭을 바로 열 수 있다
@@ -246,7 +249,10 @@ export default function DeadlinesView({ data, builtAt }: { data: DlData; builtAt
 
   // 분야는 여러 개를 함께 고를 수 있다: 누를 때마다 켜고 끄며, All 은 전체 보기
   const toggleGroup = (g: DlGroup) => setGroups((prev) => (prev.includes(g) ? prev.filter((x) => x !== g) : [...prev, g]));
-  const series = groups.length === 0 ? data.series : data.series.filter((s) => groups.includes(s.group));
+  const inGroups = groups.length === 0 ? data.series : data.series.filter((s) => groups.includes(s.group));
+  // 등급은 분야와 함께 건다 (고른 분야 안에서 최우수만 등)
+  const series = tier ? inGroups.filter((s) => tierOf(s.key) === tier) : inGroups;
+  const tierCount = (t: DlTier) => inGroups.filter((s) => tierOf(s.key) === t).length;
   // Timeline ↔ Map 전환 버튼 (각 보기의 제목 자리에 들어간다)
   const switcher = (
     <div role="tablist" aria-label="보기 전환" className="inline-flex border" style={{ borderColor: "var(--text-primary)" }}>
@@ -281,7 +287,7 @@ export default function DeadlinesView({ data, builtAt }: { data: DlData; builtAt
       )}
 
       {/* 분야 필터: 타임라인과 아래 목록에 함께 적용. 여러 개를 고르면 합쳐서 보인다 */}
-      <div className="flex flex-wrap items-center gap-2 mb-5">
+      <div className="flex flex-wrap items-center gap-2 mb-2">
         <button
           onClick={() => setGroups([])}
           aria-pressed={groups.length === 0}
@@ -306,6 +312,35 @@ export default function DeadlinesView({ data, builtAt }: { data: DlData; builtAt
         })}
         <span className="text-xs" style={{ color: "var(--text-muted)" }}>
           여러 분야를 함께 고를 수 있습니다
+        </span>
+      </div>
+
+      {/* 정보과학회 등급 필터: 하나만 고른다. 숫자는 위에서 고른 분야 안의 학회 수 */}
+      <div className="flex flex-wrap items-center gap-2 mb-5">
+        <span className="text-xs font-semibold mr-1" style={{ color: "var(--text-secondary)" }}>
+          정보과학회
+        </span>
+        {(
+          [
+            [null, "전체", inGroups.length],
+            ...dlTiers.map((t) => [t.id, t.label, tierCount(t.id)]),
+          ] as [DlTier | null, string, number][]
+        ).map(([id, label, n]) => {
+          const on = tier === id;
+          return (
+            <button
+              key={label}
+              onClick={() => setTier(id)}
+              aria-pressed={on}
+              className={chip(on)}
+              style={on ? { backgroundColor: "var(--text-primary)", color: "var(--bg-card)", borderColor: "var(--text-primary)" } : { borderColor: "var(--border)", color: "var(--text-secondary)" }}
+            >
+              {label} <span className="text-xs font-normal opacity-70">{n}</span>
+            </button>
+          );
+        })}
+        <span className="text-xs" style={{ color: "var(--text-muted)" }}>
+          2024 등급, main track 기준 (ACL·EMNLP·NAACL 은 Findings 만 우수)
         </span>
       </div>
 

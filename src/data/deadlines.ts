@@ -4,7 +4,7 @@
 // key 는 그 저장소의 conference/<분류>/<이름>.yml 경로(= allconf.yml 의 conference_key).
 // 학회를 더하거나 빼려면 dlConferences 만 고친다.
 // 목록 기준: 한국정보과학회 2024 우수학술대회(최우수·우수)에 있는 학회 중 여섯 분야에 드는 학회만
-//   (https://gist.github.com/Pusnow/6eb933355b5cb8d31ef1abcb3c3e1206 정리본 기준, 2026-12-03).
+//   (https://gist.github.com/Pusnow/6eb933355b5cb8d31ef1abcb3c3e1206 정리본 기준, 2026-12-03. 등급은 아래 dlTopTier).
 //   목록에 없는 학회(COLM, Hot Chips, HotOS, ASP-DAC, ISCAS, GLSVLSI 등)는 넣지 않는다.
 //   네트워크·보안·SE/PL·이론·DB/데이터마이닝·HCI·그래픽스·바이오는 분야 밖이라 넣지 않았다.
 //   IPSN 은 2025년부터 SenSys 로 합쳐져(이미 목록에 있음) 따로 넣지 않았다.
@@ -36,6 +36,26 @@ export const dlConferences: Record<DlGroup, string[]> = {
   circuit: ["DS/dac", "DS/date", "DS/iccad", "manual/islped", "DS/codesisss", "DS/fpga", "DS/fccm", "manual/fpl"],
   robotics: ["AI/icra", "AI/iros", "AI/corl", "AI/rss"],
 };
+
+// 한국정보과학회 2024 등급 (main track 논문 기준). 아래 학회가 최우수, 목록의 나머지는 모두 우수.
+//   출처: 2024년 한국정보과학회 우수학술대회 (개편)목록 — 최우수 73개 · 우수 143개
+//   (http://www.kiise.or.kr/TopConferences/data/SW분야우수학술대회목록_2024.pdf, 2026-12-03 확인)
+//   ACL · EMNLP · NAACL 은 Findings 만 우수(2024-A-003 · A-044 · A-105)라 main track 기준으로 최우수.
+//   CVPR · ICCV · ECCV 는 발표 형태(oral · spotlight · poster) 구분 없이 최우수.
+export type DlTier = "top" | "good";
+export const dlTiers: { id: DlTier; label: string }[] = [
+  { id: "top", label: "최우수" },
+  { id: "good", label: "우수" },
+];
+export const dlTopTier = new Set([
+  "AI/nips", "AI/icml", "AI/iclr", "AI/aaai", "AI/acl", "AI/emnlp", "AI/naacl",
+  "AI/cvpr", "AI/iccv", "AI/eccv",
+  "DS/isca", "DS/micro", "DS/hpca", "DS/asplos", "DS/pact",
+  "SE/osdi", "SE/sosp", "DS/eurosys", "DS/atc", "DS/fast", "NW/nsdi", "DS/ppopp", "DS/sc",
+  "NW/mobisys", "NW/mobicom", "DS/sigmetrics", "DS/rtas", "MX/rtss",
+  "DS/dac",
+]);
+export const tierOf = (key: string): DlTier => (dlTopTier.has(key) ? "top" : "good");
 
 // CCF-Deadlines 의 YAML 한 학회 항목과 같은 모양
 export interface RawConference {
