@@ -1,5 +1,5 @@
 // 연구실 학생용 비공개 페이지: 스스로 연구 주제를 찾아 첫 실험까지 가는 방법.
-// 메뉴와 /guides 목록에 링크하지 않고 검색엔진 수집도 막는다 (public/robots.txt). 주소를 받은 사람만 본다.
+// 상단 메뉴에는 없고 /guides 목록(이것도 메뉴에 없음)에서만 링크한다. 검색엔진 수집은 막는다 (public/robots.txt).
 import Link from "next/link";
 import type { Metadata } from "next";
 import CopyBlock from "@/components/CopyBlock";
@@ -9,8 +9,13 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false, nocache: true, googleBot: { index: false, follow: false } },
 };
 
-// 흥미로운 내용·RQ 로 최신 논문을 찾고, 이미 해결된 문제인지 판단받는 AI 프롬프트 (3단계)
-const paperSearchPrompt = `나는 AI 시스템·컴퓨터 구조 분야를 공부하고 있는 학생이야. 아래는 내가 공부하면서 흥미롭게 느낀 내용과, 공부하면서 생긴 Research Question(RQ)이야.
+// 3단계 프롬프트: RQ 로 관련 논문을 찾고, SOTA·다룰 가치·이미 해결됐는지를 판단받는다
+const paperSearchPrompt = `나는 AI 시스템·컴퓨터 구조 분야를 공부하고 있는 학생이야. 아래는 내 연구 범위와, 공부하면서 흥미롭게 느낀 내용, 그리고 Research Question(RQ)이야.
+
+## 내 연구 범위
+- 분야: [예: LLM 추론]
+- 타겟 workload / benchmark: [예: Llama 3.1 8B + ShareGPT 대화 trace, Jetson Orin]
+- 최적화 타겟 metric: [예: 정확도 손실 1%p 이내에서 end-to-end latency]
 
 ## 흥미롭게 느낀 내용
 - [예: LLM의 decode 단계는 memory-bound라서 GPU 연산 유닛이 대부분 놀고 있다는 점]
@@ -21,23 +26,34 @@ const paperSearchPrompt = `나는 AI 시스템·컴퓨터 구조 분야를 공�
 - RQ2: [ ]
 
 ## 요청
-RQ마다 관련된 최근 3년 이내 논문을 웹에서 직접 검색해서 5~10편씩 찾아 줘. 내 분야의 탑티어 학회(예: ISCA, MICRO, HPCA, ASPLOS, OSDI, SOSP, MLSys, NeurIPS, ICML, ICLR, CVPR)에 실린 논문을 우선하고, 최신 arXiv 논문도 포함해 줘.
+웹에서 직접 검색해서 RQ마다 아래 네 가지를 정리해 줘. 내 분야의 탑티어 학회(예: ISCA, MICRO, HPCA, ASPLOS, OSDI, SOSP, MLSys, NeurIPS, ICML, ICLR, CVPR) 논문을 우선하고, 최신 arXiv 논문도 포함해 줘.
 
-논문마다 아래 내용을 표로 정리해 줘.
-1. 제목, 학회(또는 arXiv)와 연도, 링크
-2. 내 RQ와 어떻게 관련되는지 1~2문장
-3. 이 논문이 해결한 것과 남겨 둔 한계 (논문의 limitation·future work 기준)
+1. 관련 논문 (최근 3년 이내, 5~10편, 표로)
+   - 제목, 학회(또는 arXiv)와 연도, 논문 링크, 공개 코드 링크(있으면)
+   - 내 RQ와 어떻게 관련되는지 1~2문장
+   - 해결한 것과 남겨 둔 한계 (논문의 limitation·future work 기준)
+   - 비교 대상으로 쓴 baseline
 
-마지막으로 RQ마다
-- 이미 해결된 문제인지, 일부만 다뤄졌는지, 아직 거의 다뤄지지 않았는지 판단하고 근거가 된 논문을 적어 줘.
-- 이미 해결된 문제라면, 더 구체적으로 좁히거나 방향을 바꾼 RQ 후보를 2~3개 제안해 줘.
+2. SOTA
+   - 이 문제를 다룬 여러 논문이 공통으로 baseline으로 쓰는 기준 연구와, 그것을 baseline으로 쓴 논문들
+   - 그 기준 연구를 인용하면서 최근 탑티어 학회에서 기준 연구보다 나은 결과를 보인 논문(현재 SOTA 후보)과, 그렇게 판단한 근거
+   - 인용이 거의 없거나 다른 논문이 비교하지 않는 연구는 SOTA로 꼽지 마.
+
+3. 다룰 가치
+   - 내 RQ가 겨냥하는 부분이 내 workload의 end-to-end latency(또는 내 metric)에서 대략 몇 %를 차지하는지, 근거가 되는 측정 결과가 있는 논문과 함께 알려 줘. 측정 결과를 못 찾으면 모른다고 적어 줘.
+   - 그 비중이 작아서 Amdahl's law로 봤을 때 개선해도 전체 효과가 작을 것 같으면 그렇다고 말해 줘.
+   - SOTA가 이미 그 부분을 크게 줄여 놓았다면 그것도 알려 줘.
+
+4. 판단
+   - 이미 해결된 문제인지, 일부만 다뤄졌는지, 아직 거의 다뤄지지 않았는지와 근거가 된 논문
+   - 이미 해결됐거나 다룰 가치가 작다면, 더 구체적으로 좁히거나 방향을 바꾼 RQ 후보 2~3개
 
 검색으로 실제 확인한 논문만 적어 줘. 링크로 확인할 수 없는 논문은 빼 줘.`;
 
 const flow: { title: string; sub: string; back?: string }[] = [
   { title: "범위 정하기", sub: "분야 · workload · metric" },
   { title: "RQ 던지기", sub: "질문과 근거" },
-  { title: "최신 연구 찾기", sub: "이미 해결된 문제인지", back: "이미 해결됐으면 → 2" },
+  { title: "최신 연구 찾기", sub: "SOTA · 다룰 가치", back: "해결됐거나 가치가 작으면 → 2" },
   { title: "Preliminary 실험", sub: "해볼 만한지", back: "여지가 없으면 → 2" },
   { title: "본격 실험 → 논문", sub: "결과 정리", back: "결과가 안 나오면 → 2" },
 ];
@@ -95,13 +111,28 @@ function Section({ n, title, desc, children }: { n?: number; title: string; desc
   );
 }
 
-function Bullets({ items }: { items: React.ReactNode[] }) {
+function Bullets({ items, ordered = false }: { items: React.ReactNode[]; ordered?: boolean }) {
+  const List = ordered ? "ol" : "ul";
   return (
-    <ul className="space-y-1.5 list-disc pl-5 text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+    <List className={`space-y-1.5 ${ordered ? "list-decimal" : "list-disc"} pl-5 text-sm leading-relaxed`} style={{ color: "var(--text-secondary)" }}>
       {items.map((it, i) => <li key={i}>{it}</li>)}
-    </ul>
+    </List>
   );
 }
+
+// 섹션 안의 소제목 묶음
+function Sub({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="mt-7 first:mt-0">
+      <h3 className="text-sm font-semibold mb-2" style={{ color: "var(--text-primary)" }}>{title}</h3>
+      {children}
+    </div>
+  );
+}
+
+const Para = ({ children, className = "" }: { children: React.ReactNode; className?: string }) => (
+  <p className={`text-sm leading-relaxed ${className}`} style={{ color: "var(--text-secondary)" }}>{children}</p>
+);
 
 const Strong = ({ children }: { children: React.ReactNode }) => (
   <strong className="font-semibold" style={{ color: "var(--text-primary)" }}>{children}</strong>
@@ -186,6 +217,7 @@ export default function StartResearchPage() {
           items={[
             <><Strong>측정해서 답할 수 있습니다.</Strong> &ldquo;어떻게 하면 빨라질까?&rdquo;보다 &ldquo;decode 시간 중 KV cache를 읽는 시간이 몇 %인가?&rdquo;가 낫습니다.</>,
             <><Strong>근거가 있습니다.</Strong> 왜 지금 이것이 문제인지 설명할 수 있습니다. 모델 크기·context 길이가 커지는 추세, profiling 결과, 기존 논문의 한계 같은 것이 근거가 됩니다.</>,
+            <><Strong>전체에서 큰 부분을 겨냥합니다.</Strong> end-to-end 기준으로 비중이 작은 부분은 아무리 개선해도 전체가 거의 달라지지 않습니다 (3의 Amdahl&rsquo;s law).</>,
             <><Strong>1에서 정한 범위 안에 있습니다.</Strong> 정한 workload로 확인할 수 있고, 정한 metric으로 답이 나옵니다.</>,
           ]}
         />
@@ -204,27 +236,71 @@ export default function StartResearchPage() {
         </div>
       </Section>
 
-      <Section n={3} title="최신 연구 찾기 → RQ 다듬기" desc="RQ마다 관련 최신 연구를 찾아, 이미 해결된 문제인지 확인합니다.">
-        <Bullets
-          items={[
-            <><Strong>이미 해결된 문제라면</Strong> 더 detail하게 들어가거나(그 논문이 다루지 않은 조건·workload·하드웨어, limitation과 future work에 적힌 부분), RQ의 방향을 틀어 2로 돌아갑니다.</>,
-            <><Strong>일부만 다뤄졌거나 아직 다뤄지지 않았다면</Strong> 4로 넘어갑니다.</>,
-          ]}
-        />
-        <p className="text-sm mt-5 mb-3 leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-          아래 프롬프트의 [ ] 부분을 채워 웹 검색이 되는 AI(ChatGPT, Claude, Gemini 등)에 붙여 넣으면, 관련 논문 목록과 RQ별 판단을 받을 수 있습니다.
-          AI는 없는 논문을 지어내기도 하니 링크를 열어 실제로 있는지 확인하고, 내 RQ와 가장 가까운 논문 몇 편은 직접 읽으세요.
-          &ldquo;이미 해결됨&rdquo;이라는 AI의 판단도 직접 읽고 확인한 뒤에 받아들입니다.
-        </p>
-        <CopyBlock text={paperSearchPrompt} />
+      <Section n={3} title="최신 연구 찾기 → RQ 다듬기" desc="RQ마다 관련 최신 연구를 찾아 지금의 SOTA가 무엇인지 파악하고, 이미 해결된 문제인지, 다룰 가치가 있는 문제인지 확인합니다.">
+        <Sub title="SOTA 파악하기">
+          <Para className="mb-3">
+            아무도 비교 대상으로 삼지 않는 논문을 SOTA라고 하면 안 됩니다. 최근에 나왔다거나, 논문 스스로 가장 좋다고 주장한다는 것만으로는 SOTA가 아닙니다.
+          </Para>
+          <Bullets
+            ordered
+            items={[
+              <><Strong>기준 연구 찾기.</Strong> 관련 논문들이 baseline으로 많이 쓰는 연구를 찾습니다. 여러 논문의 evaluation에 반복해서 등장하는 연구가 그 분야의 기준점입니다 (예: LLM serving의 vLLM).</>,
+              <><Strong>그 뒤의 연구 보기.</Strong> 기준 연구를 인용한 최근 탑티어 학회 논문들을 봅니다 (Google Scholar에서 &lsquo;N회 인용&rsquo;을 누르면 나옵니다). 그중 기준 연구와 비교해 더 나은 결과를 보인 논문이 현재의 SOTA 후보입니다.</>,
+              <><Strong>분석하기.</Strong> SOTA 논문의 핵심 아이디어, 실험 조건(모델·하드웨어·workload), 한계를 정리합니다.</>,
+              <><Strong>코드 돌려 보기.</Strong> 코드가 공개돼 있으면 직접 돌려 봅니다. 논문의 결과가 내 환경에서도 나오는지, 실제로 어디에 시간을 쓰는지 확인할 수 있고, 그대로 내 baseline이 됩니다.</>,
+            ]}
+          />
+        </Sub>
+
+        <Sub title="이미 해결된 문제인가">
+          <Bullets
+            items={[
+              <><Strong>이미 해결된 문제라면</Strong> 더 detail하게 들어가거나(SOTA가 다루지 않은 조건·workload·하드웨어, limitation과 future work에 적힌 부분), RQ의 방향을 틀어 2로 돌아갑니다.</>,
+              <><Strong>일부만 다뤄졌거나 아직 다뤄지지 않았다면</Strong> 바로 뛰어들지 말고, 다룰 가치가 있는 문제인지 먼저 따져 봅니다.</>,
+            ]}
+          />
+        </Sub>
+
+        <Sub title="다룰 가치가 있는 문제인가">
+          <Para className="mb-3">
+            아무도 다루지 않은 데는 이유가 있을 수 있습니다. 흔한 이유는 타겟한 부분이 전체에서 차지하는 비중이 작아서, 풀어도 전체 결과가 거의 달라지지 않는 경우입니다.
+            컴퓨터구조 시간에 배운 Amdahl&rsquo;s law를 떠올리세요.
+          </Para>
+          <div className="p-4 border-l-4 mb-4" style={{ borderColor: "var(--accent)", backgroundColor: "var(--bg-secondary)" }}>
+            <p className="text-sm" style={{ color: "var(--text-primary)" }}>
+              전체 speedup = 1 / ((1 &minus; p) + p / s)
+            </p>
+            <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>p: 타겟한 부분이 전체 시간에서 차지하는 비율, s: 그 부분의 speedup</p>
+            <ul className="mt-3 space-y-1 text-xs" style={{ color: "var(--text-secondary)" }}>
+              <li>· p = 10%이면, 그 부분을 무한히 빠르게 해도 전체는 1 / 0.9 &asymp; 1.11배, 즉 latency가 10%밖에 줄지 않습니다.</li>
+              <li>· p = 60%이면, 그 부분을 2배만 빠르게 해도 전체가 1 / (0.4 + 0.3) &asymp; 1.43배 빨라집니다.</li>
+            </ul>
+          </div>
+          <Bullets
+            items={[
+              <>그래서 <Strong>진짜 bottleneck</Strong>, 즉 end-to-end latency(또는 1에서 정한 metric)에서 큰 비중을 차지하는 부분을 타겟해야 합니다. 특정 kernel만 떼어 내 10배 빨라졌다는 결과는, 그 kernel이 전체의 몇 %인지와 함께 봐야 의미가 있습니다.</>,
+              <>비중은 workload와 설정(prompt·context 길이, batch 크기 등)에 따라 달라집니다. 1에서 정한 workload로, SOTA를 적용한 상태에서 따져 봅니다. SOTA가 이미 줄여 놓은 병목이라면 남은 여지는 작습니다.</>,
+              <>논문에 나온 수치로 먼저 가늠하고, 실제 비중은 4에서 profiling으로 측정합니다.</>,
+            ]}
+          />
+        </Sub>
+
+        <Sub title="AI로 찾아보기">
+          <Para className="mb-3">
+            아래 프롬프트의 [ ] 부분을 채워 웹 검색이 되는 AI(ChatGPT, Claude, Gemini 등)에 붙여 넣으면, 관련 논문과 SOTA, 다룰 가치에 대한 정리를 받을 수 있습니다.
+            AI는 없는 논문을 지어내기도 하니 링크를 열어 실제로 있는지 확인하고, SOTA 논문과 내 RQ에 가장 가까운 논문은 직접 읽으세요.
+            &ldquo;이미 해결됨&rdquo;, &ldquo;SOTA&rdquo;, &ldquo;비중&rdquo; 같은 AI의 판단도 직접 확인한 뒤에 받아들입니다.
+          </Para>
+          <CopyBlock text={paperSearchPrompt} />
+        </Sub>
       </Section>
 
       <Section n={4} title="Preliminary 실험" desc="본격적으로 시작하기 전에, RQ가 해볼 만한지 작은 실험으로 빠르게 확인합니다.">
         <Bullets
           items={[
-            <>Profiling으로 문제가 실제로 있는지, 전체에서 얼마나 큰지 측정합니다 (PyTorch Profiler, Nsight Systems 등).</>,
-            <>문제를 완전히 없앤 이상적인 경우를 가정해 <Strong>개선 여지(upper bound)</Strong>를 계산합니다. 병목을 다 없애도 5%밖에 좋아지지 않는다면 다른 RQ를 찾는 편이 낫습니다.</>,
-            <>관련 오픈소스를 돌려 비교 대상(baseline)을 확보합니다.</>,
+            <>3에서 찾은 기준 연구와 SOTA의 코드를 돌려 baseline을 확보합니다.</>,
+            <>Profiling으로 타겟한 부분이 정한 workload의 end-to-end latency(또는 metric)에서 실제로 몇 %를 차지하는지 측정합니다 (PyTorch Profiler, Nsight Systems 등). SOTA를 적용한 상태에서 잽니다.</>,
+            <>그 비중을 Amdahl&rsquo;s law에 넣어 <Strong>개선 여지(upper bound)</Strong>를 계산합니다. 타겟한 부분을 완전히 없애도 전체가 5%밖에 좋아지지 않는다면 다른 RQ를 찾는 편이 낫습니다.</>,
           ]}
         />
         <Next>개선 여지가 보이면 5로, 아니면 2로 돌아갑니다.</Next>
@@ -233,7 +309,7 @@ export default function StartResearchPage() {
       <Section n={5} title="본격 실험 → 논문">
         <Bullets
           items={[
-            <>해볼 만한 RQ가 생기면 실험을 설계해 baseline과 비교합니다.</>,
+            <>해볼 만한 RQ가 생기면 실험을 설계해 baseline(기준 연구와 SOTA)과 end-to-end로 비교합니다.</>,
             <>
               결과가 좋으면 정리해서 논문을 씁니다. 참고:{" "}
               <Link href="/guides/paper-outline-v2" className="hover:underline" style={{ color: "var(--accent)" }}>논문 Outline 작성 가이드라인</Link>,{" "}
@@ -250,7 +326,8 @@ export default function StartResearchPage() {
           items={[
             "분야 · workload · metric 한 문장",
             "RQ와 근거",
-            "찾은 관련 연구와, 내 RQ와의 차이",
+            "SOTA(기준 연구와 최근 탑티어 논문)와 내 RQ의 차이",
+            "타겟한 부분이 end-to-end에서 차지하는 비중",
             "Preliminary 결과 (그래프 하나라도)",
             "다음에 해 볼 것",
           ]}

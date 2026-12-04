@@ -7,28 +7,16 @@ export const metadata: Metadata = {
 
 const guides = [
   {
-    title: "AICA Skills for Claude Code",
-    description: "Outline Assistant + Writing Assistant 설치 및 사용법, Decision Log 운영 가이드",
-    href: "/guides/aica-skills",
-    tag: "AI Skills",
-  },
-  {
-    title: "논문 Outline 작성 가이드라인 (v2)",
-    description: "요약본 + 클릭하면 펼쳐지는 상세 설명이 통합된 버전",
-    href: "/guides/paper-outline-v2",
-    tag: "통합",
-  },
-  {
-    title: "논문 Outline 작성 가이드라인 (요약본)",
-    description: "핵심 원칙과 Section별 요약을 한눈에 볼 수 있는 요약 버전",
-    href: "/guides/paper-outline-summary",
-    tag: "요약",
+    title: "How to start my own research?",
+    description: "분야·workload·metric으로 범위를 좁히고, RQ를 세워 최신 연구 조사와 preliminary 실험까지 가는 방법",
+    href: "/guides/start-research",
+    tag: "연구 시작",
   },
   {
     title: "논문 Outline 작성 가이드라인",
-    description: "Section별 Outline 작성법, 자기 검토 체크리스트, Reviewer 관점 검토 등 상세 가이드",
-    href: "/guides/paper-outline",
-    tag: "상세",
+    description: "핵심 원칙과 Section별 요약, 클릭하면 펼쳐지는 상세 설명",
+    href: "/guides/paper-outline-v2",
+    tag: "논문 작성",
   },
 ];
 
