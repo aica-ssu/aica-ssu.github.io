@@ -33,6 +33,7 @@ const paperSearchPrompt = `나는 AI 시스템·컴퓨터 구조 분야를 공�
    - 내 RQ와 어떻게 관련되는지 1~2문장
    - 해결한 것과 남겨 둔 한계 (논문의 limitation·future work 기준)
    - 비교 대상으로 쓴 baseline
+   - 좋게 만든 metric과, 그 대가로 희생한 metric (예: 정확도 손실, 메모리·면적 증가)과 그 크기
 
 2. SOTA
    - 이 문제를 다룬 여러 논문이 공통으로 baseline으로 쓰는 기준 연구와, 그것을 baseline으로 쓴 논문들
@@ -86,7 +87,38 @@ const scope: { title: string; desc: string; examples: string[] }[] = [
       "에너지: J/token, perf/W",
       "정확도: task accuracy, perplexity",
       "자원: 메모리 사용량, 대역폭, 칩 면적",
-      "조건 예: 정확도 손실 1%p 이내",
+      "조건 예: 정확도 저하 없이, 또는 손실 1%p 미만",
+    ],
+  },
+];
+
+// 주 metric 별로 희생되기 쉬운 metric 과, 논문에서 그것을 단점으로 보이지 않게 정리하는 방법
+const tradeoffs: { target: string; cost: string; cover: string[] }[] = [
+  {
+    target: "성능 타겟 (latency, throughput)",
+    cost: "정확도(양자화·pruning·근사), 메모리 사용량, 전력·에너지, 칩 면적",
+    cover: [
+      "정확도 조건을 먼저 겁니다: “정확도 저하 없이” 또는 “손실 1%p 미만”. 결과를 바꾸지 않는 기법(스케줄링, 메모리 관리, kernel 최적화)이라면 정확도에 영향이 없다는 것 자체가 강점입니다.",
+      "정확도–latency 곡선으로 같은 정확도에서 더 빠르고, 같은 속도에서 더 정확함을 보입니다.",
+      "늘어난 메모리·면적·전력은 전체 대비 비율로 보입니다 (예: 칩 면적 0.5% 추가).",
+    ],
+  },
+  {
+    target: "에너지 타겟 (J/token, perf/W)",
+    cost: "성능(clock을 낮추면 latency 증가), 정확도(저정밀도 연산)",
+    cover: [
+      "latency 목표(SLO, deadline)를 지키는 범위 안에서 에너지를 줄인다고 조건을 겁니다. 사용자가 느끼는 성능은 그대로입니다.",
+      "전력(W)이 아니라 perf/W, J/token처럼 한 일의 양 기준 에너지 효율로 평가합니다. clock을 낮춰 전력만 줄이면 실행 시간이 늘어 총 에너지는 오히려 늘 수 있습니다.",
+      "배터리·발열 제약이 있는 엣지 기기처럼 에너지가 먼저인 상황을 motivation으로 둡니다.",
+    ],
+  },
+  {
+    target: "정확도 타겟",
+    cost: "연산량·latency(모델이 커지거나 단계가 늘어남), 메모리, 학습 비용",
+    cover: [
+      "같은 연산량(FLOPs)·latency·파라미터 수에서 정확도를 비교합니다 (iso-compute, iso-latency).",
+      "추가 비용이 학습 때 한 번만 들고 추론 비용은 그대로라면 그 점을 보입니다.",
+      "정확도 향상과 overhead를 같은 표에 수치로 함께 보입니다.",
     ],
   },
 ];
@@ -204,7 +236,32 @@ export default function StartResearchPage() {
             예: Jetson Orin에서 Llama 3.1 8B로 긴 대화를 처리할 때, 정확도 손실 1%p 이내에서 토큰당 에너지를 줄인다.
           </p>
         </div>
-        <p className="text-xs mt-3" style={{ color: "var(--text-muted)" }}>
+        <Sub title="타겟 metric과 희생되는 metric">
+          <Para className="mb-3">
+            AI 연구에서는 정확도도 중요합니다. 한 metric을 좋게 만드는 기법은 대개 다른 metric을 희생하므로, 주 metric과 함께 무엇을 얼마까지 내줄지를 조건으로 먼저 정합니다.
+            예: &ldquo;정확도 저하 없이 latency를 줄인다&rdquo;, &ldquo;정확도 손실 1%p 미만에서 에너지를 줄인다&rdquo;.
+          </Para>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {tradeoffs.map((t) => (
+              <div key={t.target} className="p-4 border" style={card}>
+                <p className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>{t.target}</p>
+                <p className="text-xs mt-2 font-medium" style={{ color: "var(--text-muted)" }}>희생되기 쉬운 것</p>
+                <p className="text-xs mt-0.5 leading-relaxed" style={{ color: "var(--text-secondary)" }}>{t.cost}</p>
+                <p className="text-xs mt-3 font-medium" style={{ color: "var(--text-muted)" }}>이렇게 정리합니다</p>
+                <ul className="mt-0.5 space-y-1.5">
+                  {t.cover.map((c) => (
+                    <li key={c} className="text-xs leading-relaxed" style={{ color: "var(--text-secondary)" }}>· {c}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+          <Para className="mt-3">
+            희생한 metric을 숨기면 리뷰에서 바로 지적됩니다. 단점으로 보이지 않게 하는 방법은 숨기는 것이 아니라, 미리 조건으로 정하고 직접 측정해서 함께 보여 주는 것입니다.
+          </Para>
+        </Sub>
+
+        <p className="text-xs mt-6" style={{ color: "var(--text-muted)" }}>
           분야가 아직 막막하면{" "}
           <Link href="/intern" className="hover:underline" style={{ color: "var(--accent)" }}>학습 가이드</Link>
           와 분야별 연구 페이지를 먼저 보세요.
@@ -309,7 +366,7 @@ export default function StartResearchPage() {
       <Section n={5} title="본격 실험 → 논문">
         <Bullets
           items={[
-            <>해볼 만한 RQ가 생기면 실험을 설계해 baseline(기준 연구와 SOTA)과 end-to-end로 비교합니다.</>,
+            <>해볼 만한 RQ가 생기면 실험을 설계해 baseline(기준 연구와 SOTA)과 end-to-end로 비교합니다. 주 metric과 함께 1에서 정한 조건(정확도 등)도 같이 측정해 보여 줍니다.</>,
             <>
               결과가 좋으면 정리해서 논문을 씁니다. 참고:{" "}
               <Link href="/guides/paper-outline-v2" className="hover:underline" style={{ color: "var(--accent)" }}>논문 Outline 작성 가이드라인</Link>,{" "}
