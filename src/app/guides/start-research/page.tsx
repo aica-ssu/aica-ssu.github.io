@@ -39,6 +39,7 @@ const paperSearchPrompt = `나는 AI 시스템·컴퓨터 구조 분야를 공�
    - 이 문제를 다룬 여러 논문이 공통으로 baseline으로 쓰는 기준 연구와, 그것을 baseline으로 쓴 논문들
    - 그 기준 연구를 인용하면서 최근 탑티어 학회에서 기준 연구보다 나은 결과를 보인 논문(현재 SOTA 후보)과, 그렇게 판단한 근거
    - 인용이 거의 없거나 다른 논문이 비교하지 않는 연구는 SOTA로 꼽지 마.
+   - SOTA의 약점: 간과한 가정이나 부분, 실험 결과에서 이득이 작거나 튀는 설정, 그리고 새로운 domain·모델 특성, 더 큰 workload(context 길이, batch 크기 등), 다른 타겟 디바이스(서버 vs. 엣지)에서 맞지 않을 수 있는 점. 근거가 된 논문(SOTA 논문 자체, 또는 SOTA와 비교한 후속 논문)과 함께 적고, 근거 없이 추측한 것은 추측이라고 표시해 줘.
 
 3. 다룰 가치
    - 내 RQ가 겨냥하는 부분이 내 workload의 end-to-end latency(또는 내 metric)에서 대략 몇 %를 차지하는지, 근거가 되는 측정 결과가 있는 논문과 함께 알려 줘. 측정 결과를 못 찾으면 모른다고 적어 줘.
@@ -47,7 +48,7 @@ const paperSearchPrompt = `나는 AI 시스템·컴퓨터 구조 분야를 공�
 
 4. 판단
    - 이미 해결된 문제인지, 일부만 다뤄졌는지, 아직 거의 다뤄지지 않았는지와 근거가 된 논문
-   - 이미 해결됐거나 다룰 가치가 작다면, 더 구체적으로 좁히거나 방향을 바꾼 RQ 후보 2~3개
+   - 이미 해결됐거나 다룰 가치가 작다면, SOTA의 약점을 파고들어 더 구체적으로 좁히거나 방향을 바꾼 RQ 후보 2~3개
 
 검색으로 실제 확인한 논문만 적어 줘. 링크로 확인할 수 없는 논문은 빼 줘.`;
 
@@ -293,7 +294,7 @@ export default function StartResearchPage() {
         </div>
       </Section>
 
-      <Section n={3} title="최신 연구 찾기 → RQ 다듬기" desc="RQ마다 관련 최신 연구를 찾아 지금의 SOTA가 무엇인지 파악하고, 이미 해결된 문제인지, 다룰 가치가 있는 문제인지 확인합니다.">
+      <Section n={3} title="최신 연구 찾기 → RQ 다듬기" desc="RQ마다 관련 최신 연구를 찾아 지금의 SOTA가 무엇인지 파악하고, 그 약점에서 RQ를 구체화합니다. 그리고 이미 해결된 문제인지, 다룰 가치가 있는 문제인지 확인합니다.">
         <Sub title="SOTA 파악하기">
           <Para className="mb-3">
             아무도 비교 대상으로 삼지 않는 논문을 SOTA라고 하면 안 됩니다. 최근에 나왔다거나, 논문 스스로 가장 좋다고 주장한다는 것만으로는 SOTA가 아닙니다.
@@ -303,16 +304,40 @@ export default function StartResearchPage() {
             items={[
               <><Strong>기준 연구 찾기.</Strong> 관련 논문들이 baseline으로 많이 쓰는 연구를 찾습니다. 여러 논문의 evaluation에 반복해서 등장하는 연구가 그 분야의 기준점입니다 (예: LLM serving의 vLLM).</>,
               <><Strong>그 뒤의 연구 보기.</Strong> 기준 연구를 인용한 최근 탑티어 학회 논문들을 봅니다 (Google Scholar에서 &lsquo;N회 인용&rsquo;을 누르면 나옵니다). 그중 기준 연구와 비교해 더 나은 결과를 보인 논문이 현재의 SOTA 후보입니다.</>,
-              <><Strong>분석하기.</Strong> SOTA 논문의 핵심 아이디어, 실험 조건(모델·하드웨어·workload), 한계를 정리합니다.</>,
+              <><Strong>분석하기.</Strong> SOTA 논문의 핵심 아이디어, 전제한 가정, 실험 조건(모델·하드웨어·workload), 한계를 정리합니다.</>,
               <><Strong>코드 돌려 보기.</Strong> 코드가 공개돼 있으면 직접 돌려 봅니다. 논문의 결과가 내 환경에서도 나오는지, 실제로 어디에 시간을 쓰는지 확인할 수 있고, 그대로 내 baseline이 됩니다.</>,
             ]}
           />
         </Sub>
 
+        <Sub title="SOTA의 약점에서 RQ 구체화하기">
+          <Para className="mb-3">
+            SOTA라고 약점이 없는 것은 아닙니다. SOTA를 이길 수 있는 RQ는 대개 SOTA를 자세히 분석하는 데서 나옵니다. 아래와 같은 곳을 파고들어 RQ를 구체화합니다.
+          </Para>
+          <Bullets
+            items={[
+              <><Strong>간과한 부분.</Strong> SOTA가 당연하게 전제한 가정(예: 요청이 짧다, 메모리가 충분하다), 측정하지 않은 metric, limitation·future work에 적힌 부분을 봅니다.</>,
+              <><Strong>실험 결과에서 튀는 부분.</Strong> 평균만 보지 말고 모델·데이터셋·설정별 결과를 봅니다. 특정 설정에서만 이득이 작거나 오히려 나빠지는 결과, 설명 없이 넘어간 결과가 있으면 왜 그런지 파고듭니다. 직접 돌려 본 결과에서도 찾을 수 있습니다.</>,
+              <>
+                <Strong>조건이 바뀌면.</Strong> SOTA가 실험한 조건 밖에서도 통하는지 봅니다.
+                <ul className="mt-1 space-y-1 list-[circle] pl-5">
+                  <li><Strong>새로운 domain·모델 특성:</Strong> dense LLM에서 나온 기법이 MoE, VLM, diffusion 모델에는 맞지 않을 수 있습니다.</li>
+                  <li><Strong>더 큰 workload:</Strong> context 길이, batch 크기, 모델 크기가 커지면 병목이 바뀌어 효과가 달라질 수 있습니다.</li>
+                  <li><Strong>다른 타겟 디바이스:</Strong> 서버 GPU를 가정한 기법이 메모리·전력이 제한된 엣지 기기(예: Jetson Orin)에서는 맞지 않을 수 있고, 그 반대도 마찬가지입니다.</li>
+                </ul>
+              </>,
+            ]}
+          />
+          <Para className="mt-3">
+            찾은 약점은 그대로 RQ의 근거가 됩니다. 예: &ldquo;기법 A는 4K context까지만 평가됐다. 32K 이상에서는 [병목]이 커져 이득이 줄어드는가? 줄어든다면 무엇을 바꿔야 하는가?&rdquo;
+            약점을 찾았으면, 그 약점이 end-to-end에서 의미 있는 크기인지 아래 &lsquo;다룰 가치&rsquo;에서 확인합니다.
+          </Para>
+        </Sub>
+
         <Sub title="이미 해결된 문제인가">
           <Bullets
             items={[
-              <><Strong>이미 해결된 문제라면</Strong> 더 detail하게 들어가거나(SOTA가 다루지 않은 조건·workload·하드웨어, limitation과 future work에 적힌 부분), RQ의 방향을 틀어 2로 돌아갑니다.</>,
+              <><Strong>이미 해결된 문제라면</Strong> 바로 버리지 말고 위처럼 SOTA의 약점을 파고들어 RQ를 구체화하거나, RQ의 방향을 틀어 2로 돌아갑니다.</>,
               <><Strong>일부만 다뤄졌거나 아직 다뤄지지 않았다면</Strong> 바로 뛰어들지 말고, 다룰 가치가 있는 문제인지 먼저 따져 봅니다.</>,
             ]}
           />
@@ -383,7 +408,7 @@ export default function StartResearchPage() {
           items={[
             "분야 · workload · metric 한 문장",
             "RQ와 근거",
-            "SOTA(기준 연구와 최근 탑티어 논문)와 내 RQ의 차이",
+            "SOTA(기준 연구와 최근 탑티어 논문), 그 약점, 내 RQ가 다른 점",
             "타겟한 부분이 end-to-end에서 차지하는 비중",
             "Preliminary 결과 (그래프 하나라도)",
             "다음에 해 볼 것",
