@@ -29,12 +29,23 @@ export const studyMindset: { title: string; body: string[] }[] = [
   },
 ];
 
+// 관심 분야 최신 논문을 AI 로 찾는 프롬프트 (학습 가이드 마지막 단계).
+// RQ 로 논문을 찾는 프롬프트는 연구 시작 가이드(/guides/start-research)에 따로 있다.
+export const paperReadPrompt = `나는 AI 시스템·컴퓨터 구조 분야를 공부하고 있는 학생이야. 요즘 [관심 분야, 예: LLM 추론 최적화]에 관심이 생겼어.
+
+이 분야의 최근 3년 이내 주요 논문을 웹에서 직접 검색해서 5~10편 추천해 줘. 탑티어 학회(예: ISCA, MICRO, HPCA, ASPLOS, OSDI, SOSP, MLSys, NeurIPS, ICML, ICLR, CVPR)에 실린 논문을 우선해 줘.
+
+논문마다 제목, 학회(또는 arXiv)와 연도, 링크, 그리고 어떤 문제를 어떤 아이디어로 풀었는지 2~3문장으로 정리해 줘. 이 분야를 처음 공부하는 학생이 읽기 좋은 순서로 나열해 줘.
+
+검색으로 실제 확인한 논문만 적어 줘. 링크로 확인할 수 없는 논문은 빼 줘.`;
+
 export interface StudyStep {
   title: string;
   when: string; // 학습 순서 권장의 한 줄 설명
   note?: string;
   links: StudyLink[];
   groups?: { label: string; links: StudyLink[] }[];
+  prompt?: string; // 복사 버튼이 붙는 AI 프롬프트
 }
 
 // 권장 학습 순서대로
@@ -69,8 +80,8 @@ export const studySteps: StudyStep[] = [
     note: "AI System / Architecture Optimization 관련 최고 수준의 강의입니다. 연구실 주제와 가장 직결되는 내용이니 반드시 수강하길 권장합니다.",
     links: [
       { title: "efficientml.ai", url: "https://efficientml.ai" },
-      { title: "2024 Fall 전체 강의 (최신)", url: "https://hanlab.mit.edu/courses/2024-fall-65940" },
-      { title: "2023 Fall 전체 강의", url: "https://hanlab.mit.edu/courses/2023-fall-65940" },
+      { title: "2026 Fall 전체 강의 (최신)", url: "https://hanlab.mit.edu/courses/2026-fall-65940" },
+      { title: "2024 Fall 전체 강의", url: "https://hanlab.mit.edu/courses/2024-fall-65940" },
     ],
   },
   {
@@ -80,26 +91,11 @@ export const studySteps: StudyStep[] = [
     links: [{ title: "GPU CUDA 병렬 프로그래밍 재생목록", url: "https://www.youtube.com/watch?v=zdqZjVxIHT4&list=PLKZ28p5qq0DGLcO6QZdMSG_jsprRtG15C" }],
   },
   {
-    title: "Paper Search",
-    when: "연구 주제가 좁혀지면 관련 논문 탐색 시작",
-    links: [{ title: "cspapers.org", url: "https://cspapers.org", note: "Systems/Architecture 관련 논문 검색" }],
-    groups: [
-      {
-        label: "주제별 논문 리스트",
-        links: [
-          { title: "Edge-AI-Paper-List", url: "https://github.com/xumengwei/Edge-AI-Paper-List/", note: "Edge AI" },
-          { title: "Systems-for-Foundation-Models", url: "https://github.com/inpluslab-wuhui/Systems-for-Foundation-Models", note: "System-level optimization" },
-          { title: "ml-systems-papers", url: "https://github.com/byungsoo-oh/ml-systems-papers", note: "System-level optimization" },
-        ],
-      },
-      {
-        label: "DRAM / NVM 관련",
-        links: [
-          { title: "CMU Parallel Data Laboratory", url: "https://www.pdl.cmu.edu/" },
-          { title: "ETH SAFARI Research Group Publications", url: "https://ihpcs.ethz.ch/research/publications-safari-research-group.html" },
-        ],
-      },
-    ],
+    title: "AI로 관심 분야 최신 논문 읽기",
+    when: "위 내용을 공부한 뒤",
+    note: "공부하면서 관심이 생긴 분야의 최신 논문을 AI로 찾아 읽어 보세요. 아래 프롬프트의 [ ] 부분을 채워 웹 검색이 되는 AI(ChatGPT, Claude, Gemini 등)에 붙여 넣으면 됩니다. AI는 없는 논문을 지어내기도 하니, 받은 논문은 링크를 열어 실제로 있는지 확인하세요.",
+    links: [],
+    prompt: paperReadPrompt,
   },
 ];
 

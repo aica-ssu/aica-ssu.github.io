@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { studyIntro, studyMindset, studySteps } from "@/data/study";
 import { researchAreas, type StudyLink } from "@/data/research";
+import CopyBlock from "@/components/CopyBlock";
 
 function LinkItem({ link }: { link: StudyLink }) {
   return (
@@ -54,9 +55,16 @@ export default function StudyGuide() {
                 {s.title} <span className="font-normal text-xs" style={{ color: "var(--text-muted)" }}>· {s.when}</span>
               </p>
               {s.note && <p className="text-xs mt-1 leading-relaxed" style={{ color: "var(--text-secondary)" }}>{s.note}</p>}
-              <ul className="mt-2 space-y-1">
-                {s.links.map((l) => <LinkItem key={l.title} link={l} />)}
-              </ul>
+              {s.links.length > 0 && (
+                <ul className="mt-2 space-y-1">
+                  {s.links.map((l) => <LinkItem key={l.title} link={l} />)}
+                </ul>
+              )}
+              {s.prompt && (
+                <div className="mt-3">
+                  <CopyBlock text={s.prompt} />
+                </div>
+              )}
               {s.groups?.map((g) => (
                 <div key={g.label} className="mt-2">
                   <p className="text-xs font-medium" style={{ color: "var(--text-muted)" }}>{g.label}</p>

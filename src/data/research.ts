@@ -67,7 +67,7 @@ export const researchAreas: ResearchArea[] = [
         "성능·전력 측정: PyTorch Profiler, Nsight Systems, 디바이스 전력 측정",
       ],
       courses: [
-        { title: "MIT 6.5940 TinyML and Efficient Deep Learning Computing (Fall 2024)", url: "https://hanlab.mit.edu/courses/2024-fall-65940", note: "양자화·가지치기·LLM 효율화. 공통 사전 학습의 EfficientML 강의를 이 분야 관점에서 다시 깊게 보기" },
+        { title: "MIT 6.5940 TinyML and Efficient AI Computing (Fall 2026)", url: "https://hanlab.mit.edu/courses/2026-fall-65940", note: "양자화·가지치기·LLM 효율화. 공통 사전 학습의 EfficientML 강의를 이 분야 관점에서 다시 깊게 보기" },
         { title: "CMU Deep Learning Systems (dlsyscourse.org)", url: "https://dlsyscourse.org", note: "딥러닝 프레임워크가 내부에서 어떻게 동작하는지 직접 구현하며 배우는 강의" },
         { title: "Andrej Karpathy, Let's build GPT: from scratch, in code, spelled out", url: "https://www.youtube.com/watch?v=kCc8FmEb1nY", note: "GPT 구조를 코드로 처음부터 만들어 보며 LLM 동작을 이해" },
       ],

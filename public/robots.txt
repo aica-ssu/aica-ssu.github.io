@@ -1,8 +1,9 @@
-# 일반 search engine — research-wiki, deadlines(연구실 내부용) 차단
+# 일반 search engine — research-wiki, deadlines·start-research(연구실 내부용) 차단
 User-agent: *
 Disallow: /research-wiki/
 Disallow: /research-wiki
 Disallow: /deadlines
+Disallow: /guides/start-research
 
 # AI / LLM training crawler — 전체 사이트 차단 (research-wiki 우선)
 User-agent: GPTBot
