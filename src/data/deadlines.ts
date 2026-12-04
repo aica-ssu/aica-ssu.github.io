@@ -229,7 +229,6 @@ export const manualNotifications: ManualNotification[] = [
   // 2026-12-03 확인 (한국정보과학회 목록에서 더한 학회)
   { key: "AI/uai", year: 2026, deadline: "2026-02-25", notification: "2026-06-01", source: "https://www.auai.org/uai2026/call_for_papers" },
   { key: "AI/conll", year: 2026, deadline: "2026-02-19", notification: "2026-04-21", source: "https://web.archive.org/web/20260411012237/https://conll.org/" },
-  { key: "AI/coling", year: 2027, deadline: "2026-12-23", notification: "2027-02-10", source: "https://2027.coling-iccl.org/calls/main_conference_papers/" }, // ARR commitment 마감, 결과는 10월 마감과 같은 날
   { key: "AI/ijcnlp", year: 2026, deadline: "2026-05-25", notification: "2026-09-07", source: "https://2026.aaclnet.org/calls/main_conference_papers/" }, // ARR 5월 사이클, 결과는 모든 마감 공통
   { key: "DS/sigmetrics", year: 2027, deadline: "2026-07-10", notification: "2026-09-09", source: "https://www.sigmetrics.org/sigmetrics2027/pages/cfp.html" }, // Summer
   { key: "DS/sigmetrics", year: 2027, deadline: "2026-10-09", notification: "2026-12-09", source: "https://www.sigmetrics.org/sigmetrics2027/pages/cfp.html" }, // Fall
